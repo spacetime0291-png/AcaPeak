@@ -291,19 +291,19 @@ async function prerender() {
   console.log('📄 Pre-rendering Home Page (/) ...');
   const homeRender = await render('/');
   const homeSeo = {
-    title: 'SkolAce | Belajar & Drilling UTBK-SNBT Gratis (Rp0)',
-    description: formatSeoDescription(
-      'Platform web persiapan UTBK-SNBT 7 subtes lengkap bebas biaya (Rp0). Materi taktis 3 zona, cheat sheet per bab, dan simulasi drilling adaptif BPPP.'
-    ),
+    title: 'SkolAce: Materi Acuan BPPP & Pola Soal Asli UTBK Gratis',
+    description:
+      'Bedah materi sesuai kisi-kisi BPPP resmi & kerjakan ribuan soal pola asli UTBK terbaru. 100% gratis tanpa biaya tersembunyi.',
     canonical: `${SITE_URL}/`,
     ogType: 'website',
     schema: {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'SkolAce',
+      alternateName: ['SkolAce UTBK', 'skolace.my.id'],
       url: `${SITE_URL}/`,
       description:
-        'Platform belajar dan drilling UTBK-SNBT 7 subtes lengkap bebas biaya (Rp0).',
+        'Bedah materi sesuai kisi-kisi BPPP resmi & kerjakan ribuan soal pola asli UTBK terbaru. 100% gratis tanpa biaya tersembunyi.',
       publisher: {
         '@type': 'Organization',
         name: 'Tim Penyusun Kurikulum SkolAce',

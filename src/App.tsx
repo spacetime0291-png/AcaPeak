@@ -259,7 +259,7 @@ interface HomeRouteViewProps {
 function HomeRouteView({ theme, onSelectTheme }: HomeRouteViewProps) {
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.title = 'SkolAce | Platform Belajar & Drilling UTBK-SNBT Bebas Biaya (Rp0)';
+      document.title = 'SkolAce: Materi Acuan BPPP & Pola Soal Asli UTBK Gratis';
     }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'instant' });
