@@ -21,6 +21,7 @@ function syncDirIfNeeded(srcDir, destDir) {
   if (!fs.existsSync(srcDir)) return 0;
   fs.mkdirSync(destDir, { recursive: true });
   let synced = 0;
+  const srcJsonNames = new Set();
 
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const srcPath = path.join(srcDir, entry.name);
@@ -28,6 +29,7 @@ function syncDirIfNeeded(srcDir, destDir) {
     if (entry.isDirectory()) {
       synced += syncDirIfNeeded(srcPath, destPath);
     } else if (entry.name.endsWith('.json')) {
+      srcJsonNames.add(entry.name);
       const srcContent = fs.readFileSync(srcPath, 'utf8');
       const needsWrite =
         !fs.existsSync(destPath) || fs.readFileSync(destPath, 'utf8') !== srcContent;
@@ -35,6 +37,13 @@ function syncDirIfNeeded(srcDir, destDir) {
         fs.writeFileSync(destPath, srcContent, 'utf8');
         synced++;
       }
+    }
+  }
+
+  for (const entry of fs.readdirSync(destDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.json') && !srcJsonNames.has(entry.name)) {
+      fs.unlinkSync(path.join(destDir, entry.name));
+      synced++;
     }
   }
   return synced;

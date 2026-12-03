@@ -16,7 +16,7 @@ const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const SITE_URL = (
   process.env.SITE_URL ||
   process.env.VITE_SITE_URL ||
-  'https://acapeak.spacetime0291.workers.dev'
+  'https://skolace.my.id'
 ).replace(/\/+$/, '');
 const ADSENSE_CLIENT_ID = (process.env.VITE_ADSENSE_CLIENT_ID || '').trim();
 const HAS_LIVE_ADSENSE =
@@ -25,6 +25,13 @@ const HAS_LIVE_ADSENSE =
   !ADSENSE_CLIENT_ID.includes('000000');
 const CF_BEACON_TOKEN = (process.env.VITE_CF_BEACON_TOKEN || '').trim();
 const BATCH_SIZE = 16;
+const OFFICIAL_SOCIAL_LINKS = [
+  'https://www.instagram.com/skolace.my.id/',
+  'https://www.tiktok.com/@skolace.my.id',
+  'https://x.com/SkolAce_my_id',
+  'https://www.youtube.com/@skolace_my_id',
+  'https://www.threads.net/@skolace.my.id',
+];
 
 function findServerEntry(dir) {
   if (!fs.existsSync(dir)) return null;
@@ -298,18 +305,29 @@ async function prerender() {
     ogType: 'website',
     schema: {
       '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'SkolAce',
-      alternateName: ['SkolAce UTBK', 'skolace.my.id'],
-      url: `${SITE_URL}/`,
-      description:
-        'Bedah materi sesuai kisi-kisi BPPP resmi & kerjakan ribuan soal pola asli UTBK terbaru. 100% gratis tanpa biaya tersembunyi.',
-      publisher: {
-        '@type': 'Organization',
-        name: 'Tim Penyusun Kurikulum SkolAce',
-        url: `${SITE_URL}/about`,
-      },
-      inLanguage: 'id',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${SITE_URL}/#organization`,
+          name: 'SkolAce',
+          url: `${SITE_URL}/`,
+          logo: `${SITE_URL}/favicon-96x96.png`,
+          sameAs: OFFICIAL_SOCIAL_LINKS,
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${SITE_URL}/#website`,
+          name: 'SkolAce',
+          alternateName: ['SkolAce UTBK', 'skolace.my.id'],
+          url: `${SITE_URL}/`,
+          description:
+            'Bedah materi sesuai kisi-kisi BPPP resmi & kerjakan ribuan soal pola asli UTBK terbaru. 100% gratis tanpa biaya tersembunyi.',
+          publisher: {
+            '@id': `${SITE_URL}/#organization`,
+          },
+          inLanguage: 'id',
+        },
+      ],
     },
   };
   await writeStaticPage('/', injectSeoIntoHtml(templateHtml, homeRender.html, homeSeo));

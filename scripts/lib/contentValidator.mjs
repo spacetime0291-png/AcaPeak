@@ -78,14 +78,14 @@ export function isSubstantialRangkuman(raw) {
 }
 
 /**
- * Resolves and reads a material JSON file from public/content/utbk or content/utbk.
+ * Resolves and reads a material JSON file from content/utbk or public/content/utbk.
  */
 export async function readMaterialJsonAsync(rootDir, subtestCode, matId) {
   const subPrefix = subtestCode.toLowerCase();
   const cleanId = matId.toLowerCase();
   const candidates = [
-    path.join(rootDir, 'public/content/utbk', subPrefix, `${cleanId}.json`),
     path.join(rootDir, 'content/utbk', subPrefix, `${cleanId}.json`),
+    path.join(rootDir, 'public/content/utbk', subPrefix, `${cleanId}.json`),
   ];
 
   for (const filePath of candidates) {
@@ -108,8 +108,8 @@ export function readMaterialJsonSync(rootDir, subtestCode, matId) {
   const subPrefix = subtestCode.toLowerCase();
   const cleanId = matId.toLowerCase();
   const candidates = [
-    path.join(rootDir, 'public/content/utbk', subPrefix, `${cleanId}.json`),
     path.join(rootDir, 'content/utbk', subPrefix, `${cleanId}.json`),
+    path.join(rootDir, 'public/content/utbk', subPrefix, `${cleanId}.json`),
   ];
 
   for (const filePath of candidates) {

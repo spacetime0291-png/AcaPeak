@@ -309,6 +309,12 @@ export const DrillingReviewView: React.FC<DrillingReviewViewProps> = ({
     userAnswerLabel = Array.isArray(userAnswer)
       ? [...userAnswer].sort().join(', ')
       : String(userAnswer ?? '-');
+    if (q.complex_statements && q.complex_statements.length > 0) {
+      const trueIds = q.complex_statements.filter((s) => s.is_true).map((s) => s.id);
+      if (trueIds.length > 0) {
+        keyAnswerLabel = trueIds.join(', ');
+      }
+    }
   } else {
     userAnswerLabel = String(userAnswer ?? '-');
   }

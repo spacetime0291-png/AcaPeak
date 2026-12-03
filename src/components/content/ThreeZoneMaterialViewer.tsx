@@ -279,7 +279,9 @@ export const ThreeZoneMaterialViewer: React.FC<ThreeZoneMaterialViewerProps> = (
     const tabsRatio = readTabs.size / totalTabs;
     score += Math.round(tabsRatio * 55);
 
-    const answeredCount = Object.keys(userAnswers).length + Object.keys(shortAnswers).length;
+    const answeredCount = soalList.filter((s) =>
+      Boolean(userAnswers[s.nomor_soal] || shortAnswers[s.nomor_soal]?.trim())
+    ).length;
     const soalRatio = Math.min(1, answeredCount / totalSoal);
     score += Math.round(soalRatio * 20);
 
@@ -849,12 +851,29 @@ export const ThreeZoneMaterialViewer: React.FC<ThreeZoneMaterialViewerProps> = (
             {soalList.map((soal) => {
               const nomor = soal.nomor_soal;
               const selectedAnswer = userAnswers[nomor];
-              const isAnswered = Boolean(selectedAnswer || shortAnswers[nomor]);
+              const trimmedShortAnswer = shortAnswers[nomor]?.trim() || '';
+              const isAnswered = Boolean(selectedAnswer || trimmedShortAnswer);
               const isOpen = openPembahasan[nomor] ?? false;
 
-              // Check if user answer is correct
-              const isCorrectMC = selectedAnswer && soal.kunci_jawaban && selectedAnswer.trim().toUpperCase() === soal.kunci_jawaban.trim().toUpperCase();
-              const isCorrectShort = shortAnswers[nomor] && soal.kunci_jawaban && shortAnswers[nomor].trim().toLowerCase() === soal.kunci_jawaban.trim().toLowerCase();
+              // Check if user answer is correct (supports decimal comma/dot equivalence for short answers)
+              const isCorrectMC = Boolean(
+                selectedAnswer &&
+                  soal.kunci_jawaban &&
+                  selectedAnswer.trim().toUpperCase() === soal.kunci_jawaban.trim().toUpperCase()
+              );
+              const isCorrectShort = (() => {
+                if (!trimmedShortAnswer || !soal.kunci_jawaban) return false;
+                const normUser = trimmedShortAnswer.toLowerCase().replace(/\s+/g, '');
+                const normKey = soal.kunci_jawaban.trim().toLowerCase().replace(/\s+/g, '');
+                if (normUser === normKey) return true;
+                const numericPattern = /^-?\d+([.,]\d+)?$/;
+                if (numericPattern.test(normUser) && numericPattern.test(normKey)) {
+                  const numUser = parseFloat(normUser.replace(',', '.'));
+                  const numKey = parseFloat(normKey.replace(',', '.'));
+                  return !Number.isNaN(numUser) && !Number.isNaN(numKey) && numUser === numKey;
+                }
+                return false;
+              })();
               const isCorrect = isCorrectMC || isCorrectShort;
 
               return (

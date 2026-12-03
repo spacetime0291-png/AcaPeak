@@ -16,7 +16,7 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SITE_URL = (
   process.env.SITE_URL ||
   process.env.VITE_SITE_URL ||
-  'https://acapeak.spacetime0291.workers.dev'
+  'https://skolace.my.id'
 ).replace(/\/+$/, '');
 const TODAY = new Date().toISOString().split('T')[0];
 

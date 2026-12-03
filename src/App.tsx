@@ -16,6 +16,7 @@ import {
   collectDrillingQuestions,
   getSsrInitialMaterial,
   adaptThreeZoneMaterial,
+  ALL_UTBK_SUBCHAPTERS,
 } from './lib/contentLoader';
 import type { Material, ThreeZoneMaterial, WorkedExample } from './types/material';
 import type { RangkumanBabData, RangkumanIndexData } from './types/rangkuman';
@@ -319,7 +320,7 @@ function SmaSubjectRouteView({
   const currentSubject = useMemo(() => {
     return (
       SMA_SUBJECTS.find((s) => s.id.toLowerCase() === subject.toLowerCase()) ||
-      SMA_SUBJECTS[0]
+      null
     );
   }, [subject]);
 
@@ -327,10 +328,14 @@ function SmaSubjectRouteView({
     if (typeof document !== 'undefined' && currentSubject) {
       document.title = `${currentSubject.name} - Materi SMA | SkolAce`;
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && currentSubject) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [currentSubject]);
+
+  if (!currentSubject) {
+    return <NotFoundView theme={theme} />;
+  }
 
   return (
     <>
@@ -381,7 +386,7 @@ function SubtestRouteView({
         (s) =>
           s.code.toLowerCase() === subtest?.toLowerCase() ||
           s.id.toLowerCase() === subtest?.toLowerCase()
-      ) || UTBK_SYLLABUS[0]
+      ) || null
     );
   }, [subtest]);
 
@@ -405,10 +410,14 @@ function SubtestRouteView({
     if (typeof document !== 'undefined' && currentSubtest) {
       document.title = `${currentSubtest.name || currentSubtest.title} (${currentSubtest.code}) | SkolAce`;
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && currentSubtest) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }, [currentSubtest]);
+
+  if (!currentSubtest) {
+    return <NotFoundView theme={theme} />;
+  }
 
   return (
     <>
@@ -467,6 +476,15 @@ function MaterialRouteView({
     return null;
   }, [initCandidateRaw]);
 
+  const matchedTopic = useMemo(
+    () => ALL_UTBK_SUBCHAPTERS.find((s) => s.id.toLowerCase() === materiId.toLowerCase()) || null,
+    [materiId]
+  );
+
+  const isValidMateriRoute = Boolean(
+    matchedTopic && matchedTopic.subtestCode.toLowerCase() === subtest.toLowerCase()
+  );
+
   const matchesInitial =
     initCandidate &&
     initCandidate.metadata &&
@@ -476,10 +494,10 @@ function MaterialRouteView({
     if (matchesInitial) return initCandidate;
     return null;
   });
-  const [isLoading, setIsLoading] = useState<boolean>(!matchesInitial);
+  const [isLoading, setIsLoading] = useState<boolean>(() => isValidMateriRoute && !matchesInitial);
 
   useEffect(() => {
-    if (!materiId) return;
+    if (!materiId || !isValidMateriRoute) return;
 
     if (activeMaterial && activeMaterial.metadata.id.toLowerCase() === materiId.toLowerCase()) {
       if (typeof document !== 'undefined') {
@@ -505,7 +523,7 @@ function MaterialRouteView({
       .finally(() => {
         setIsLoading(false);
       });
-  }, [materiId, activeMaterial]);
+  }, [materiId, isValidMateriRoute, activeMaterial]);
 
   const currentSubtest = useMemo(() => {
     const code = (
@@ -527,6 +545,10 @@ function MaterialRouteView({
         )
       : (currentSubtest.chapters || []).flatMap((c) => c.subchapters);
   }, [currentSubtest]);
+
+  if (!isValidMateriRoute && !matchesInitial) {
+    return <NotFoundView theme={theme} />;
+  }
 
   const currentMateriIndex = currentSubtestSubchapters.findIndex(
     (s) => s.id.toLowerCase() === materiId.toLowerCase()

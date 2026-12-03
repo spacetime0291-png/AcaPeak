@@ -68,13 +68,12 @@ function hasTopLevelDisqualifiers(expr: string): boolean {
   for (let i = 0; i < expr.length; i++) {
     const ch = expr[i];
     if (ch === '\\') {
-      let matched = false;
       for (const cmd of cmds) {
         if (expr.startsWith(cmd, i) && !/[a-zA-Z]/.test(expr[i + cmd.length] || '')) {
           return true;
         }
       }
-      if (!matched) i++;
+      i++;
       continue;
     }
     if (ch === '{') braceDepth++;

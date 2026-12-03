@@ -311,7 +311,6 @@ function generateSummary() {
       'Generates anti-thin filtered sitemap.xml & robots.txt (Googlebot + Mediapartners-Google)',
     'scripts/lib/contentValidator.mjs':
       'Shared XSS-safe JSON serializer & substantial content validator for UTBK & Rangkuman',
-    'scripts/copy_assets.mjs': 'Mirrors dist assets and generates .nojekyll & 404.html fallback',
     'scripts/generate_summary.mjs': 'Auto-generates this PROJECT_CONTEXT.md dossier',
     'scripts/run_rotation_test.mjs': 'Bundles and executes rotation engine unit tests via esbuild',
     'scripts/test_rotation_engine.mjs': 'Unit test suite for deterministic stratified rotation engine',
@@ -342,7 +341,7 @@ function generateSummary() {
 | **Visualisasi** | Inline SVG ter-sanitasi (\`dompurify\`) + Dynamic \`mermaid\` (lazy-loaded hanya saat diagram ada) |
 | **Arsitektur Rendering** | **Hybrid SSG + CSR**: Pre-render HTML statis untuk seluruh halaman publik + Client SPA untuk \`/drilling\` |
 | **Hosting & Edge CDN** | Cloudflare Workers Static Assets (\`wrangler.jsonc\`: \`run_worker_first: false\`, \`not_found_handling: none\`) + \`src/worker.ts\` |
-| **Base URL Saat Ini** | \`https://acapeak.spacetime0291.workers.dev\` *(overridable via env \`SITE_URL\` saat custom domain dibeli)* |
+| **Base URL Saat Ini** | \`https://skolace.my.id\` *(overridable via env \`SITE_URL\`)* |
 | **Status Konten UTBK** | **${utbkContent.totalSubchapters} Sub-bab** aktif, **${utbkContent.totalVariations} Variasi Inti**, **${utbkContent.totalDetailButir} Butir Detail Materi**, **${utbkContent.totalQuestions} Soal Drilling HOTS** (7 Subtes) |
 | **Status Cheat Sheet** | **${rangkumanContent.totalBab} Rangkuman Bab** (${rangkumanContent.totalSubbab} sub-bab, ${rangkumanContent.totalButir} butir padat format *1 Teori = 1 Contoh*) |
 
@@ -446,7 +445,6 @@ d:/web/
 │   ├── build.mjs                  # Pipeline: content sync/verify -> tsc -> vite build (SSG + SEO)
 │   ├── prerender.mjs              # Batch concurrent SSG renderer & #__PAGE_DATA__ injector
 │   ├── generate_seo_files.mjs     # Generator sitemap.xml & robots.txt
-│   ├── copy_assets.mjs            # Helper fallback asset mirror
 │   ├── run_rotation_test.mjs      # Runner test rotasi soal
 │   ├── test_rotation_engine.mjs   # Unit test engine rotasi deterministik
 │   └── generate_summary.mjs       # Generator PROJECT_CONTEXT.md ini

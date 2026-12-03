@@ -292,6 +292,7 @@ export const RangkumanPage: React.FC<RangkumanPageProps> = ({
     if (!babId) return false;
     return !babData;
   });
+  const [loadError, setLoadError] = useState<boolean>(false);
 
   const [activeSubbabIndex, setActiveSubbabIndex] = useState<number>(-1); // -1 = Semua Sub-bab
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -389,6 +390,7 @@ export const RangkumanPage: React.FC<RangkumanPageProps> = ({
   useEffect(() => {
     if (!babId) {
       setBabData(null);
+      setLoadError(false);
       setIsLoading(false);
       if (typeof document !== 'undefined') {
         document.title = 'Rangkuman & Cheat Sheet UTBK-SNBT | SkolAce';
@@ -397,12 +399,14 @@ export const RangkumanPage: React.FC<RangkumanPageProps> = ({
     }
 
     if (babData && babData.kode_bab.toLowerCase() === babId.toLowerCase()) {
+      setLoadError(false);
       if (typeof document !== 'undefined') {
         document.title = `Cheat Sheet ${babData.bab} (${babData.kode_bab.toUpperCase()}) | SkolAce`;
       }
       return;
     }
 
+    setLoadError(false);
     setIsLoading(true);
     fetchRangkumanByBabId(babId)
       .then((data) => {
@@ -417,6 +421,8 @@ export const RangkumanPage: React.FC<RangkumanPageProps> = ({
       })
       .catch((err) => {
         console.error('Failed to load rangkuman bab:', err);
+        setBabData(null);
+        setLoadError(true);
       })
       .finally(() => {
         setIsLoading(false);
@@ -1029,12 +1035,32 @@ export const RangkumanPage: React.FC<RangkumanPageProps> = ({
         {/* VIEW 2: BAB DETAIL CHEAT SHEET (Optimal Measure max-w-4xl) */}
         {babId && (
           <div className="space-y-6">
-            {isLoading || !babData ? (
+            {isLoading ? (
               <div className="py-24 text-center bg-white dark:bg-[#0F172A] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs max-w-2xl mx-auto my-6">
                 <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
                 <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                   Menyiapkan Lembar Rangkuman & Rumus Cepat...
                 </p>
+              </div>
+            ) : loadError || !babData ? (
+              <div className="py-16 px-6 text-center bg-white dark:bg-[#0F172A] velvet-surface prism-surface rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs max-w-xl mx-auto my-6 space-y-4">
+                <div className="inline-flex px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                  404 • Bab Tidak Ditemukan
+                </div>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  Rangkuman Bab Tidak Tersedia
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Kode bab <span className="font-mono font-semibold">{babId}</span> tidak ditemukan dalam katalog rangkuman.
+                </p>
+                <div className="pt-1">
+                  <Link
+                    to="/rangkuman"
+                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition shadow-xs"
+                  >
+                    Lihat Katalog Rangkuman
+                  </Link>
+                </div>
               </div>
             ) : (
               <>
