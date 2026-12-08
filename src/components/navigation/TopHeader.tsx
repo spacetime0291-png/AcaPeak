@@ -87,11 +87,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     ? 'bg-white/60 border-b border-white/80'
     : 'bg-[#fdfbf7]/90 border-b border-stone-200/80';
 
-  const logoClass = isVelvet
-    ? 'bg-[#3A1F31] text-[#FBF1F2] border border-[#EB8A78]/35 shadow-[0_4px_14px_rgba(255,138,107,0.18)]'
+  const logoBorderClass = isVelvet
+    ? 'border border-[#EB8A78]/35 shadow-[0_4px_14px_rgba(255,138,107,0.18)]'
     : isPrism
-    ? 'bg-gradient-to-tr from-blue-600 to-sky-500 text-white border border-sky-300/50 shadow-md shadow-sky-500/25'
-    : 'bg-gradient-to-tr from-purple-700 via-indigo-600 to-violet-500 text-white border border-purple-400/30 shadow-md shadow-indigo-500/25';
+    ? 'border border-sky-300/60 shadow-md shadow-sky-500/20'
+    : 'border border-slate-200/80 dark:border-cyan-400/25 shadow-md shadow-indigo-500/15';
 
   const brandTextClass = isVelvet
     ? 'text-[#FBF1F2]'
@@ -129,10 +129,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center justify-between w-full sm:w-auto">
             <Link to="/" className="flex items-center gap-3 group">
-              {/* Logo SkolAce Squircle */}
-              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center font-black text-sm tracking-tight group-hover:scale-105 transition-transform ${logoClass}`}>
-                SA
-              </div>
+              {/* Logo SkolAce */}
+              <picture className="shrink-0">
+                <img
+                  src="/favicon-96x96.png"
+                  alt="Logo SkolAce"
+                  width={44}
+                  height={44}
+                  className={`block w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover group-hover:scale-105 transition-transform ${logoBorderClass}`}
+                />
+              </picture>
               <div>
                 <h1 className={`font-bold text-base sm:text-lg tracking-tight leading-none ${brandTextClass}`}>
                   SkolAce

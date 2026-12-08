@@ -88,11 +88,11 @@ export const Footer: React.FC<FooterProps> = ({ theme = 'light' }) => {
     ? 'bg-white/65 backdrop-blur-md border-white/80 text-slate-600'
     : 'bg-stone-100/90 dark:bg-[#0c1224]/90 border-stone-200/80 dark:border-slate-800';
 
-  const logoClass = isVelvet
-    ? 'bg-[#3A1F31] text-[#FBF1F2] border border-[#EB8A78]/35'
+  const logoBorderClass = isVelvet
+    ? 'border border-[#EB8A78]/35 shadow-[0_4px_14px_rgba(255,138,107,0.18)]'
     : isPrism
-    ? 'bg-gradient-to-tr from-blue-600 to-sky-500 text-white'
-    : 'bg-gradient-to-tr from-purple-700 via-indigo-600 to-violet-500 text-white';
+    ? 'border border-sky-300/60 shadow-sm shadow-sky-500/15'
+    : 'border border-slate-200/80 dark:border-cyan-400/25 shadow-sm';
 
   const linkHoverClass = isVelvet
     ? 'hover:text-[#FF8A6B]'
@@ -121,9 +121,15 @@ export const Footer: React.FC<FooterProps> = ({ theme = 'light' }) => {
           {/* Brand & Mission */}
           <div className="md:col-span-2 space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shadow-sm ${logoClass}`}>
-                SA
-              </div>
+              <img
+                src="/favicon-96x96.png"
+                alt="Logo SkolAce"
+                width={36}
+                height={36}
+                loading="lazy"
+                decoding="async"
+                className={`w-9 h-9 rounded-lg object-cover shrink-0 ${logoBorderClass}`}
+              />
               <span className={`font-bold text-lg tracking-tight ${isVelvet ? 'text-[#FBF1F2]' : 'text-slate-900 dark:text-white'}`}>
                 SkolAce
               </span>
