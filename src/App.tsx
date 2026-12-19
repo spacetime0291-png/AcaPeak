@@ -68,6 +68,8 @@ const LazyAboutPage = lazy(async () => ({ default: await importAboutPage() }));
 const LazyPrivacyPolicyPage = lazy(async () => ({ default: await importPrivacyPolicyPage() }));
 const LazyTermsPage = lazy(async () => ({ default: await importTermsPage() }));
 const LazyContactPage = lazy(async () => ({ default: await importContactPage() }));
+const LazyPreviewV3IndexPage = lazy(() => import('./pages/PreviewV3IndexPage'));
+const LazyPreviewV3Page = lazy(() => import('./pages/PreviewV3Page'));
 
 export interface ResolvedRouteComponents {
   SubtestDetailView?: React.ComponentType<any>;
@@ -1050,6 +1052,10 @@ export default function App({
           {/* 7. Backward-compatible Legacy Path Redirects */}
           <Route path="/subtest/:subtestId" element={<LegacySubtestPathRedirect />} />
           <Route path="/materi/:materialId" element={<LegacyMateriPathRedirect />} />
+
+          {/* Hidden Experimental Routes (noindex, nofollow, excluded from nav & sitemap) */}
+          <Route path="/preview-v3" element={<LazyBoundary><LazyPreviewV3IndexPage /></LazyBoundary>} />
+          <Route path="/preview-v3/:slug" element={<LazyBoundary><LazyPreviewV3Page /></LazyBoundary>} />
 
           {/* 404 Not Found View */}
           <Route path="*" element={<NotFoundView theme={theme} />} />

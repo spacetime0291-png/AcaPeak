@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.2.3",
+  "slug": "pu-proposisi-syarat",
+  "title": "Proposisi Bersyarat & Uji Pelanggaran Aturan",
+  "subtes": "PU",
+  "format": "1A",
+  "estimasi_menit": 12,
+  "jangan_tertukar": [
+    "pu-ekuivalensi-negasi"
+  ],
+  "langkah_1_pemantik": {
+    "pertanyaan": "Bima berjanji kepada temannya: jika nilai tryout Bima minimal 80, Bima mentraktir bakso. Dari empat kejadian berikut, kejadian manakah yang membuktikan Bima melanggar janjinya?",
+    "opsi": [
+      "Nilai Bima 75, lalu Bima tetap mentraktir bakso",
+      "Nilai Bima 75, lalu Bima tidak mentraktir bakso",
+      "Nilai Bima 85, lalu Bima tidak mentraktir bakso",
+      "Nilai Bima 85, lalu Bima langsung mentraktir bakso"
+    ],
+    "jawaban_benar_index": 2,
+    "penjelasan_kilat": "Janji hanya mengikat Bima ketika nilai minimal 80 sudah tercapai, sehingga nilai 85 tanpa traktir bakso langsung melanggar janji. Intuisi sering salah menuduh nilai 75 yang tetap ditraktir sebagai pelanggaran, padahal janji tidak melarang Bima berbaik hati di luar syarat. Cara uji paling aman untuk setiap pernyataan bersyarat adalah menanyakan satu hal: apakah janji tersebut dilanggar?"
+  },
+  "langkah_2_inti": {
+    "judul": "Inti Kerja & Uji Pelanggaran",
+    "ringkasan_markdown": "Pernyataan bersyarat bekerja persis seperti janji **nilai → traktir**: jika nilai mencapai minimal 80, maka wajib mentraktir bakso. Pengujian setiap kasus memakai satu pertanyaan utama: **apakah janji/aturan dilanggar?**\n\n| Syarat Nilai | Akibat Traktir | Apakah Janji Dilanggar? | Status |\n|---|---|---|---|\n| Terpenuhi | Terjadi | Tidak | Sah |\n| Terpenuhi | Tidak terjadi | **Ya** | **Melanggar** |\n| Tidak terpenuhi | Terjadi | Tidak | Sah dan bebas |\n| Tidak terpenuhi | Tidak terjadi | Tidak | Sah dan bebas |\n\nHanya baris kedua yang merusak janji. Fokus modul ini hanya menguji simpulan saat janji dianggap benar, bukan mengubah bentuk kalimat menjadi ekuivalensi atau negasi penuh.\n\nKetika syarat tidak terpenuhi atau traktir sudah terlanjur terjadi, dua kemungkinan tetap sama-sama sah tanpa melanggar janji. Dalam soal kepastian, kondisi dua arah yang sama-sama sah itu bernilai **Tidak dapat ditentukan**, bukan condong ke mungkin benar atau mungkin salah.",
+    "radar_jebakan": [
+      "Menganggap syarat yang gagal otomatis membatalkan akibat, padahal nilai rendah tetap bebas mentraktir tanpa melanggar janji.",
+      "Membalik arah panah saat melihat akibat terjadi, padahal traktir dapat muncul karena alasan di luar nilai.",
+      "Mencampur uji pelanggaran dengan mengubah janji menjadi kalimat negasi penuh atau ekuivalensi bentuk lain."
+    ],
+    "visual": null
+  },
+  "langkah_3_variasi": [
+    {
+      "nomor": 1,
+      "kode": "V1",
+      "nama": "Kondisi Terpenuhi — Modus Ponens",
+      "stimulus": "Janji: jika nilai tryout Raka minimal 80, Raka mentraktir bakso. Fakta: nilai tryout Raka mencapai 86.",
+      "langkah_analisis": [
+        "Nilai 86 memenuhi syarat minimal 80.",
+        "Janji dianggap benar dan tidak boleh dilanggar.",
+        "Uji: jika tidak mentraktir, janji langsung dilanggar.",
+        "Traktir bakso wajib terjadi agar janji sah."
+      ],
+      "bedah_markdown": "Saat syarat nilai terpenuhi, hanya ada satu jalan yang menjaga janji tetap benar, yaitu akibat wajib terjadi. Menolak mentraktir pada nilai 86 membuat janji langsung gugur dan melanggar aturan awal.",
+      "batas_gagal": "Pola ini gugur apabila janji mengandung kata pengecualian seperti \"kecuali bila kantin tutup\" atau status janji sejak awal tidak dijamin benar.",
+      "completion_step": {
+        "prompt": "Nilai Raka 86 pada syarat minimal 80. Apakah janji dilanggar bila Raka tidak mentraktir, sehingga simpulan akhirnya adalah ...?",
+        "jawaban_kunci": "Janji dilanggar; jadi Raka wajib mentraktir bakso.",
+        "catatan": "Syarat terpenuhi selalu menuntut akibat wajib terjadi."
+      },
+      "visual": null
+    },
+    {
+      "nomor": 2,
+      "kode": "V2",
+      "nama": "Akibat Tidak Terjadi — Modus Tollens",
+      "stimulus": "Janji: jika nilai tryout Dini minimal 80, Dini mentraktir bakso. Fakta: Dini tidak mentraktir bakso.",
+      "langkah_analisis": [
+        "Fakta menunjukkan akibat traktir tidak terjadi.",
+        "Andai nilai minimal 80, janji pasti dilanggar.",
+        "Janji wajib benar sehingga pengandaian itu gugur.",
+        "Nilai tryout Dini pasti kurang dari 80."
+      ],
+      "bedah_markdown": "Gunakan uji balik: anggap saja nilai Dini memenuhi syarat 80 ke atas. Karena ia tidak mentraktir bakso, pengandaian itu membuat janji dilanggar. Supaya janji tetap sah, nilai Dini wajib gagal mencapai 80.",
+      "batas_gagal": "Pola ini tidak berlaku apabila traktir baru akan dilakukan nanti, sebab akibat belum dapat dipastikan gagal terjadi.",
+      "completion_step": {
+        "prompt": "Dini tidak mentraktir bakso. Jika kita menganggap nilai Dini 85, apakah janji dilanggar, sehingga simpulan pasti tentang nilainya adalah ...?",
+        "jawaban_kunci": "Ya, janji dilanggar; nilai Dini pasti kurang dari 80.",
+        "catatan": "Akibat gagal mencegah syarat ikut terpenuhi."
+      },
+      "visual": null
+    },
+    {
+      "nomor": 3,
+      "kode": "V3",
+      "nama": "Kondisi Tidak Terpenuhi — Jebakan Ingkar Syarat",
+      "stimulus": "Janji: jika nilai tryout Fajar minimal 80, Fajar mentraktir bakso. Fakta: nilai tryout Fajar adalah 72.",
+      "langkah_analisis": [
+        "Nilai 72 tidak memenuhi syarat minimal 80.",
+        "Uji tidak traktir: apakah janji dilanggar? Tidak.",
+        "Uji tetap traktir: apakah janji dilanggar? Tidak.",
+        "Kedua pilihan sah sehingga simpulan tidak pasti."
+      ],
+      "bedah_markdown": "Kesalahan umum adalah menyimpulkan Fajar pasti batal mentraktir. Janji hanya mengatur kewajiban saat nilai minimal 80, tidak melarang traktir saat nilai rendah.\n\n**Counterexample:** Fajar mendapat nilai 72 lalu tetap mentraktir bakso karena baru menerima uang saku, dan janjinya sama sekali tidak dilanggar.",
+      "batas_gagal": "Pola bebas ini berhenti berlaku apabila janji memakai syarat ganda \"hanya jika\" atau \"jika dan hanya jika\" yang mengunci kedua arah.",
+      "completion_step": {
+        "prompt": "Nilai Fajar 72 dan tidak memenuhi syarat 80. Karena dua pilihan akibat sama-sama tidak melanggar janji, status traktir bakso Fajar adalah ...",
+        "jawaban_kunci": "Tidak dapat ditentukan apakah Fajar mentraktir atau tidak.",
+        "catatan": "Syarat gagal membebaskan akibat dari ikatan janji."
+      },
+      "visual": null
+    },
+    {
+      "nomor": 4,
+      "kode": "V4",
+      "nama": "Akibat Terjadi — Jebakan Afirma Akibat",
+      "stimulus": "Janji: jika nilai tryout Sinta minimal 80, Sinta mentraktir bakso. Fakta: Sinta mentraktir bakso.",
+      "langkah_analisis": [
+        "Fakta menunjukkan akibat traktir sudah terjadi.",
+        "Uji nilai 85 dan traktir: janji tetap sah.",
+        "Uji nilai 70 dan traktir: janji tetap sah.",
+        "Nilai Sinta belum dapat dipastikan memenuhi syarat."
+      ],
+      "bedah_markdown": "Melihat traktir terjadi tidak cukup membuktikan syarat nilai sudah tercapai. Arah janji hanya berjalan dari nilai menuju traktir, bukan sebaliknya.\n\n**Counterexample:** Nilai tryout Sinta hanya 70, tetapi ia tetap mentraktir bakso untuk merayakan ulang tahunnya, sehingga janji awal tetap tidak dilanggar.",
+      "batas_gagal": "Arah balik baru sah apabila soal secara tegas menyatakan bahwa satu-satunya penyebab traktir hanyalah pencapaian nilai minimal 80.",
+      "completion_step": {
+        "prompt": "Sinta terlihat mentraktir bakso. Karena nilai 85 maupun 70 sama-sama tidak melanggar janji, simpulan pasti tentang nilai tryout Sinta adalah ...",
+        "jawaban_kunci": "Tidak dapat ditentukan apakah nilai Sinta minimal 80.",
+        "catatan": "Akibat terjadi tidak membuktikan syarat sudah terpenuhi."
+      },
+      "visual": null
+    }
+  ],
+  "langkah_4_uji_pemahaman": [
+    {
+      "id": "q1",
+      "nomor": 1,
+      "tipe": "PG_5",
+      "level": "Mudah",
+      "variasi_teruji": "V1 — Kondisi Terpenuhi, Modus Ponens",
+      "stimulus_markdown": "Rendi berjanji kepada dua adiknya: jika nilai ujian matematikanya minimal 85, Rendi akan mentraktir mereka mi ayam. Setelah hasil ujian diumumkan, nilai matematika Rendi adalah 89.",
+      "pertanyaan_markdown": "Berdasarkan informasi tersebut, simpulan yang pasti benar adalah ...",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Rendi boleh memilih tidak mentraktir mi ayam"
+        },
+        {
+          "key": "B",
+          "label": "Rendi wajib mentraktir kedua adiknya mi ayam"
+        },
+        {
+          "key": "C",
+          "label": "Rendi tidak memenuhi syarat nilai minimal itu"
+        },
+        {
+          "key": "D",
+          "label": "Rendi hanya wajib mentraktir bila nilainya 85"
+        },
+        {
+          "key": "E",
+          "label": "Rendi cukup mentraktir satu adiknya mi ayam"
+        }
+      ],
+      "kunci": "B",
+      "pembahasan_markdown": "Kunci **B** benar karena nilai 89 memenuhi syarat minimal 85. Untuk menjaga agar janji tidak dilanggar, Rendi wajib mentraktir kedua adiknya mi ayam.\n\n- **Opsi A** salah karena tidak mentraktir justru langsung melanggar janji awal.\n- **Opsi C** salah karena nilai 89 jelas melampaui batas minimal 85.\n- **Opsi D** salah karena syarat janji adalah minimal 85, bukan tepat 85.\n- **Opsi E** salah karena janji ditujukan kepada kedua adiknya, bukan satu.",
+      "bonus_opsional": "Cek kata \"minimal\" pada syarat nilai: angka yang lebih besar tetap memenuhi syarat dan mewajibkan akibat terjadi.",
+      "visual": null
+    },
+    {
+      "id": "q2",
+      "nomor": 2,
+      "tipe": "SKALA_KEPASTIAN_5",
+      "level": "Sedang",
+      "variasi_teruji": "V2 — Akibat Tidak Terjadi, Modus Tollens",
+      "stimulus_markdown": "Dimas berjanji kepada temannya: jika nilai kuis statistiknya minimal 80, ia mentraktir temannya kopi susu di kantin pada hari pengumuman. Pada hari pengumuman nilai itu, Dimas sama sekali tidak mentraktir kopi susu di kantin.",
+      "pertanyaan_markdown": "Berdasarkan informasi tersebut, status pernyataan \"Nilai kuis statistik Dimas mencapai minimal 80\" adalah ...",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Pasti benar"
+        },
+        {
+          "key": "B",
+          "label": "Mungkin benar"
+        },
+        {
+          "key": "C",
+          "label": "Tidak dapat ditentukan"
+        },
+        {
+          "key": "D",
+          "label": "Mungkin salah"
+        },
+        {
+          "key": "E",
+          "label": "Pasti salah"
+        }
+      ],
+      "kunci": "E",
+      "pembahasan_markdown": "Kunci **E** benar karena jika nilai Dimas minimal 80, ketiadaan traktir pada hari pengumuman langsung melanggar janji. Agar janji tetap sah, pernyataan tersebut pasti salah.\n\n- **Opsi A** salah karena nilai minimal 80 justru membuat janji dilanggar.\n- **Opsi B** salah karena tidak ada peluang nilai mencapai batas minimal.\n- **Opsi C** salah karena ketiadaan akibat sudah pasti menggagalkan syarat nilai.\n- **Opsi D** salah karena statusnya bukan sekadar dugaan, melainkan pasti salah.",
+      "bonus_opsional": "Untuk menguji kasus akibat gagal, pasang pengandaian syarat terpenuhi lalu periksa apakah janji langsung pecah.",
+      "visual": null
+    },
+    {
+      "id": "q3",
+      "nomor": 3,
+      "tipe": "SKALA_KEPASTIAN_5",
+      "level": "Sedang",
+      "variasi_teruji": "V3 — Kondisi Tidak Terpenuhi, Jebakan Ingkar Syarat",
+      "stimulus_markdown": "Laras berjanji kepada adiknya: jika nilai ujian kimia Laras minimal 82, ia mentraktir adiknya bakso sepulang sekolah. Nilai ujian kimia Laras ternyata 76.",
+      "pertanyaan_markdown": "Berdasarkan informasi tersebut, status pernyataan \"Laras tidak mentraktir adiknya bakso sepulang sekolah\" adalah ...",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Pasti benar"
+        },
+        {
+          "key": "B",
+          "label": "Mungkin benar"
+        },
+        {
+          "key": "C",
+          "label": "Tidak dapat ditentukan"
+        },
+        {
+          "key": "D",
+          "label": "Mungkin salah"
+        },
+        {
+          "key": "E",
+          "label": "Pasti salah"
+        }
+      ],
+      "kunci": "C",
+      "pembahasan_markdown": "Kunci **C** benar karena pada nilai 76, Laras mentraktir maupun tidak mentraktir sama-sama tidak melanggar janji. Tanpa data tambahan, status pernyataan tidak dapat ditentukan.\n\n- **Opsi A** salah karena nilai 76 tidak melarang Laras tetap mentraktir.\n- **Opsi B** salah karena tidak ada data yang condong menolak traktir.\n- **Opsi D** salah karena tidak ada data yang condong memastikan traktir.\n- **Opsi E** salah karena tidak mentraktir pada nilai 76 tetap sah.",
+      "bonus_opsional": "Jangan memilih pasti benar hanya karena syarat gagal; pastikan dengan menguji skenario kebalikannya tetap melanggar janji atau tidak.",
+      "visual": null
+    },
+    {
+      "id": "q4",
+      "nomor": 4,
+      "tipe": "PG_5",
+      "level": "Sulit",
+      "variasi_teruji": "V4 — Akibat Terjadi, Jebakan Afirma Akibat",
+      "stimulus_markdown": "Nadia membuat aturan pribadi: jika nilai ujian fisikanya minimal 88, ia akan mentraktir teman sebangkunya es krim setelah kelas berakhir. Sore itu, Nadia memang mentraktir teman sebangkunya es krim di depan kelas.",
+      "pertanyaan_markdown": "Berdasarkan informasi tersebut, simpulan yang paling tepat adalah ...",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Nilai fisika Nadia belum tentu mencapai minimal 88"
+        },
+        {
+          "key": "B",
+          "label": "Nilai fisika Nadia sudah pasti mencapai minimal 88"
+        },
+        {
+          "key": "C",
+          "label": "Nilai fisika Nadia terbukti gagal mencapai angka 88"
+        },
+        {
+          "key": "D",
+          "label": "Nilai fisika Nadia hanya boleh bernilai tepat 88"
+        },
+        {
+          "key": "E",
+          "label": "Nilai fisika Nadia pasti melampaui batas nilai 88"
+        }
+      ],
+      "kunci": "A",
+      "pembahasan_markdown": "Kunci **A** benar karena traktir es krim tetap sah tanpa melanggar aturan, baik saat nilai Nadia 90 maupun saat nilainya hanya 75. Arah aturan tidak berjalan terbalik dari traktir menuju nilai.\n\n- **Opsi B** salah karena nilai 75 yang ditraktir tetap tidak melanggar aturan.\n- **Opsi C** salah karena nilai 90 yang ditraktir juga tetap sah.\n- **Opsi D** salah karena syarat minimal 88 tidak pernah mengunci nilai tepat 88.\n- **Opsi E** salah karena traktir terjadi tidak membuktikan nilai melewati batas 88.",
+      "bonus_opsional": "Jika akibat sudah terjadi, uji nilai di bawah syarat: selama aturan tetap tidak dilanggar, syarat tidak boleh dipastikan.",
+      "visual": null
+    }
+  ]
+}

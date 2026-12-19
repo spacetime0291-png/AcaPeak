@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.2.3",
+  "wave": "Gelombang 1",
+  "samples": [
+    {
+      "slug": "pu-proposisi-syarat",
+      "title": "Proposisi Syarat & Ekuivalensi Logis",
+      "subtes": "PU",
+      "format": "1A",
+      "description": "Format dasar 1A: pemantik cepat, inti kerja, variasi dengan completion step, PG_5 & SKALA_KEPASTIAN_5."
+    },
+    {
+      "slug": "pbm-kata-baku",
+      "title": "Kata Baku & Efektivitas Ejaan",
+      "subtes": "PBM",
+      "format": "1B",
+      "description": "Sub-format 1B: tab Prioritas (stacked diff) & tab Semua (akordion gugus) di layar HP 360px."
+    },
+    {
+      "slug": "pk-bangun-ruang",
+      "title": "Geometri Bangun Ruang & Jarak Titik",
+      "subtes": "PK",
+      "format": "2A",
+      "description": "Format 2A kuantitatif: visual SVG/diagram, KaTeX display scroll horizontal, isian singkat."
+    },
+    {
+      "slug": "lbe-multi-text",
+      "title": "Multi-Text Inference & Attitude",
+      "subtes": "LBE",
+      "format": "4A",
+      "description": "Sub-format 4A: X-Ray Passage (Bukti / Transisi & Nada / Parafrasa) & MATRIKS_LBE_4."
+    },
+    {
+      "slug": "bridge-quant-00",
+      "title": "Jembatan Kuantitatif Tahap 0",
+      "subtes": "Tahap 0",
+      "format": "2A",
+      "description": "Format 2A fondasi hitung & aljabar cepat sebelum masuk PK/PM."
+    }
+  ]
+}
