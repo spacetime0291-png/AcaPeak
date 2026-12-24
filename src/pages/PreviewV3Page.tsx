@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
@@ -6,171 +6,190 @@ import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  BookOpen,
   CheckCircle2,
   ChevronDown,
-  Eye,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Flame,
   Lightbulb,
   Moon,
-  Printer,
-  RotateCcw,
+  Sparkles,
   Sun,
-  XCircle,
   Zap,
 } from 'lucide-react';
-import { normalizeMarkdownText } from '../lib/markdownUtils';
-import { VisualRenderer } from '../components/content/VisualRenderer';
-import type { VisualData } from '../types/material';
+import type {
+  SoalUjiPemahaman,
+  ThreeZoneMaterial,
+  VariasiInti,
+} from '../types/material';
+import { formatMarkdownMath } from '../lib/markdownUtils';
 
-/* -------------------------------------------------------------------------- */
-/*                                    Types                                   */
-/* -------------------------------------------------------------------------- */
-
-interface PemantikData {
-  pertanyaan: string;
-  opsi: string[];
-  jawaban_benar_index: number;
-  penjelasan_kilat: string;
+interface PreviewMaterialPayload extends ThreeZoneMaterial {
+  ringkasan_kontras_cepat_markdown?: string | null;
 }
-
-interface IntiData {
-  judul?: string;
-  ringkasan_markdown: string;
-  radar_jebakan?: string[];
-  visual?: VisualData | null;
-}
-
-interface Diff1BItem {
-  id?: string;
-  label?: string;
-  tidak_baku: string;
-  baku: string;
-  catatan?: string;
-  prioritas?: boolean;
-  ref_label?: string;
-}
-
-interface Diff1BGugus {
-  id?: string;
-  nama_gugus: string;
-  ringkasan?: string;
-  mode?: string;
-  butir: Diff1BItem[];
-}
-
-interface SubFormat1BData {
-  judul?: string;
-  prioritas_items?: Diff1BItem[];
-  gugus: Diff1BGugus[];
-}
-
-type XRayMode = 'polos' | 'bukti' | 'transisi' | 'parafrasa';
-
-interface XRaySegment {
-  text: string;
-  tag?: 'bukti' | 'transisi' | 'parafrasa';
-  tag_id?: string; // e.g. "B1", "T1", "P1"
-  ref_aria?: string; // e.g. "[they → R1]"
-}
-
-interface XRayParagraph {
-  id?: string;
-  label?: string;
-  segments: XRaySegment[];
-}
-
-interface SubFormat4AData {
-  judul?: string;
-  teks_label?: string;
-  paragraphs: XRayParagraph[];
-}
-
-interface CompletionStep {
-  prompt: string;
-  jawaban_kunci: string;
-  catatan?: string;
-}
-
-interface VariasiItem {
-  nomor: number;
-  kode?: string;
-  nama: string;
-  stimulus?: string;
-  langkah_analisis?: string[];
-  bedah_markdown?: string;
-  completion_step?: CompletionStep | null;
-  visual?: VisualData | null;
-}
-
-interface QuestionOption {
-  key: string;
-  label: string;
-}
-
-type QuestionTypeV3 =
-  | 'PG_5'
-  | 'SKALA_KEPASTIAN_5'
-  | 'ISIAN_SINGKAT'
-  | 'MATRIKS_LBE_4'
-  | string;
-
-interface SoalV3 {
-  id?: string;
-  nomor: number;
-  tipe: QuestionTypeV3;
-  level?: string;
-  variasi_teruji?: string;
-  pertanyaan_markdown: string;
-  stimulus_markdown?: string;
-  opsi?: QuestionOption[];
-  kunci: string;
-  pembahasan_markdown: string;
-  visual?: VisualData | null;
-  input_mode?: 'sentence_num' | 'text' | 'number' | string;
-  jumlah_kalimat?: number;
-  placeholder?: string;
-  instruksi_input?: string;
-  matrix_labels?: [string, string, string, string];
-}
-
-interface PreviewV3Data {
-  schema_version?: string;
-  slug: string;
-  title: string;
-  subtes: string;
-  format: string;
-  estimasi_menit?: number;
-  langkah_1_pemantik?: PemantikData | null;
-  langkah_2_inti?: IntiData | null;
-  subformat_1b?: SubFormat1BData | null;
-  subformat_4a?: SubFormat4AData | null;
-  langkah_3_variasi?: VariasiItem[];
-  langkah_4_uji_pemahaman?: SoalV3[];
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                  Constants                                 */
-/* -------------------------------------------------------------------------- */
 
 const REMARK_PLUGINS = [remarkMath, remarkGfm];
 const KATEX_REHYPE_PLUGINS = [[rehypeKatex, { output: 'html' }] as any];
 
-const SENTENCE_NUM_REGEX = /^(?:kalimat\s*)?(\d{1,2})[.)]?$/i;
-
-const INPUT_MECHANICS_HINTS: Record<string, string> = {
-  PG_5: 'Pilih 1 opsi (A–E), tentukan keyakinan (Yakin/Ragu), lalu buka pembahasan.',
-  SKALA_KEPASTIAN_5:
-    'Pilih 1 dari 5 tingkat kepastian kebenaran simpulan berdasarkan informasi soal.',
-  ISIAN_SINGKAT:
-    'Ketik jawaban singkat pada 1 kotak input (untuk nomor kalimat, boleh tulis "3" atau "Kalimat 3").',
-  MATRIKS_LBE_4: 'Pilih 1 dari 4 kombinasi pada kisi 2×2.',
+const MARKDOWN_COMPONENTS = {
+  table: ({ children, ...props }: React.ComponentPropsWithoutRef<'table'>) => (
+    <div className="w-full overflow-x-auto my-4 max-w-full rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs">
+      <table
+        className="w-full min-w-[520px] text-left border-collapse text-[14px] sm:text-[15.5px] leading-relaxed"
+        {...props}
+      >
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children, ...props }: React.ComponentPropsWithoutRef<'thead'>) => (
+    <thead
+      className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-bold"
+      {...props}
+    >
+      {children}
+    </thead>
+  ),
+  tbody: ({ children, ...props }: React.ComponentPropsWithoutRef<'tbody'>) => (
+    <tbody
+      className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900"
+      {...props}
+    >
+      {children}
+    </tbody>
+  ),
+  tr: ({ children, ...props }: React.ComponentPropsWithoutRef<'tr'>) => (
+    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors" {...props}>
+      {children}
+    </tr>
+  ),
+  th: ({ children, ...props }: React.ComponentPropsWithoutRef<'th'>) => (
+    <th
+      className="py-2.5 px-3 font-bold text-slate-900 dark:text-slate-100 text-[13.5px] sm:text-[15px] align-top"
+      {...props}
+    >
+      {children}
+    </th>
+  ),
+  td: ({ children, ...props }: React.ComponentPropsWithoutRef<'td'>) => (
+    <td
+      className="py-2.5 px-3 text-slate-700 dark:text-slate-300 text-[13.5px] sm:text-[15px] leading-relaxed align-top"
+      {...props}
+    >
+      {children}
+    </td>
+  ),
+  h3: ({ children, ...props }: React.ComponentPropsWithoutRef<'h3'>) => (
+    <h3
+      className="text-[15.5px] sm:text-base font-extrabold text-slate-900 dark:text-white mt-1 mb-2"
+      {...props}
+    >
+      {children}
+    </h3>
+  ),
+  p: ({ children, ...props }: React.ComponentPropsWithoutRef<'p'>) => (
+    <p
+      className="mt-0 mb-3.5 last:mb-0 leading-[1.85] text-slate-800 dark:text-slate-200 text-[15px] sm:text-[15.5px] break-words [overflow-wrap:anywhere] max-w-full"
+      {...props}
+    >
+      {children}
+    </p>
+  ),
+  li: ({ children, ...props }: React.ComponentPropsWithoutRef<'li'>) => (
+    <li
+      className="leading-[1.85] text-slate-800 dark:text-slate-200 text-[15px] sm:text-[15.5px] break-words [overflow-wrap:anywhere] max-w-full my-1.5"
+      {...props}
+    >
+      {children}
+    </li>
+  ),
+  ul: ({ children, ...props }: React.ComponentPropsWithoutRef<'ul'>) => (
+    <ul
+      className="list-disc list-outside pl-5 my-2.5 space-y-2 text-slate-800 dark:text-slate-200 text-[15px] sm:text-[15.5px] break-words [overflow-wrap:anywhere] max-w-full"
+      {...props}
+    >
+      {children}
+    </ul>
+  ),
+  ol: ({ children, ...props }: React.ComponentPropsWithoutRef<'ol'>) => (
+    <ol
+      className="list-decimal list-outside pl-5 my-2.5 space-y-2 text-slate-800 dark:text-slate-200 text-[15px] sm:text-[15.5px] break-words [overflow-wrap:anywhere] max-w-full"
+      {...props}
+    >
+      {children}
+    </ol>
+  ),
+  strong: ({ children, ...props }: React.ComponentPropsWithoutRef<'strong'>) => (
+    <strong className="font-bold text-slate-900 dark:text-white" {...props}>
+      {children}
+    </strong>
+  ),
+  em: ({ children, ...props }: React.ComponentPropsWithoutRef<'em'>) => (
+    <em className="italic text-inherit" {...props}>
+      {children}
+    </em>
+  ),
+  code: ({ inline, className, children, ...props }: any) => {
+    if (inline) {
+      return (
+        <code
+          className="bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono text-[0.9em] break-words"
+          {...props}
+        >
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code
+        className={`bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono text-[0.88em] break-words ${className || ''}`}
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
 };
 
-/* -------------------------------------------------------------------------- */
-/*                                   Helpers                                  */
-/* -------------------------------------------------------------------------- */
+const INLINE_MARKDOWN_COMPONENTS = {
+  p: ({ children }: any) => <span className="inline leading-[1.85]">{children}</span>,
+  strong: ({ children }: any) => <strong className="font-bold text-inherit">{children}</strong>,
+  em: ({ children }: any) => <em className="italic text-inherit">{children}</em>,
+  code: ({ children }: any) => (
+    <code className="bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded font-mono text-[0.9em]">
+      {children}
+    </code>
+  ),
+};
+
+const MemoMarkdown = memo<{ text?: string }>(({ text }) => {
+  if (!text) return null;
+  return (
+    <ReactMarkdown
+      remarkPlugins={REMARK_PLUGINS}
+      rehypePlugins={KATEX_REHYPE_PLUGINS}
+      components={MARKDOWN_COMPONENTS}
+    >
+      {formatMarkdownMath(text)}
+    </ReactMarkdown>
+  );
+});
+MemoMarkdown.displayName = 'MemoMarkdown';
+
+const MemoInlineMarkdown = memo<{ text?: string }>(({ text }) => {
+  if (!text) return null;
+  return (
+    <ReactMarkdown
+      remarkPlugins={REMARK_PLUGINS}
+      rehypePlugins={KATEX_REHYPE_PLUGINS}
+      components={INLINE_MARKDOWN_COMPONENTS}
+    >
+      {formatMarkdownMath(text, { inlineOnly: true })}
+    </ReactMarkdown>
+  );
+});
+MemoInlineMarkdown.displayName = 'MemoInlineMarkdown';
 
 function useNoIndexMeta() {
   useEffect(() => {
@@ -199,251 +218,56 @@ function useNoIndexMeta() {
   }, []);
 }
 
-/**
- * Adds aria-label wrappers around special notation tokens:
- * `Ø`, `[they → R1]` (or `[word → ref]`), `✓`, and `✕`.
- */
-function renderAccessibleTokens(text: string): React.ReactNode {
-  if (!text) return null;
-  const pattern = /(\[[^\]→]+→[^\]]+\]|Ø|✓|✕)/g;
-  const parts = text.split(pattern);
-  if (parts.length === 1) return text;
-
-  return parts.map((part, idx) => {
-    if (part === 'Ø') {
-      return (
-        <span key={idx} role="img" aria-label="Kosong atau tidak ada padanan">
-          Ø
-        </span>
-      );
-    }
-    if (part === '✓') {
-      return (
-        <span key={idx} role="img" aria-label="Benar">
-          ✓
-        </span>
-      );
-    }
-    if (part === '✕') {
-      return (
-        <span key={idx} role="img" aria-label="Salah">
-          ✕
-        </span>
-      );
-    }
-    if (part.startsWith('[') && part.includes('→') && part.endsWith(']')) {
-      const inner = part.slice(1, -1);
-      const [from, to] = inner.split('→').map((s) => s.trim());
-      return (
-        <span
-          key={idx}
-          className="font-mono text-[0.9em]"
-          aria-label={`Rujukan ${from} merujuk ke ${to}`}
-        >
-          {part}
-        </span>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
-
-function parseSentenceNum(raw: string, maxSentences?: number): {
-  valid: boolean;
-  value: number | null;
-  error?: string;
-} {
-  const trimmed = raw.trim();
-  if (!trimmed) return { valid: false, value: null, error: 'Masukkan nomor kalimat.' };
-  const match = trimmed.match(SENTENCE_NUM_REGEX);
-  if (!match) {
-    return {
-      valid: false,
-      value: null,
-      error: 'Format tidak valid. Contoh: 3 atau Kalimat 3.',
-    };
-  }
-  const num = parseInt(match[1], 10);
-  if (Number.isNaN(num)) {
-    return { valid: false, value: null, error: 'Harus berupa angka bulat.' };
-  }
-  const upper = typeof maxSentences === 'number' && maxSentences >= 0 ? maxSentences : 99;
-  if (num < 0 || num > upper) {
-    return {
-      valid: false,
-      value: null,
-      error: `Angka harus dalam rentang 0 sampai ${upper}.`,
-    };
-  }
-  return { valid: true, value: num };
-}
-
-/* -------------------------------------------------------------------------- */
-/*                              Scoped Markdown                               */
-/* -------------------------------------------------------------------------- */
-
-const V3Markdown: React.FC<{ content?: string | null; className?: string }> = ({
-  content,
-  className = '',
-}) => {
-  const normalized = useMemo(() => normalizeMarkdownText(content), [content]);
-  if (!normalized) return null;
-
-  return (
-    <div className={`v3-markdown text-[15px] leading-relaxed ${className}`}>
-      <ReactMarkdown
-        remarkPlugins={REMARK_PLUGINS}
-        rehypePlugins={KATEX_REHYPE_PLUGINS}
-        components={{
-          p: ({ children }) => <p className="mb-2.5 last:mb-0">{children}</p>,
-          ul: ({ children }) => <ul className="list-disc pl-5 mb-2.5 space-y-1.5">{children}</ul>,
-          ol: ({ children }) => <ol className="list-decimal pl-5 mb-2.5 space-y-1.5">{children}</ol>,
-          li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-          blockquote: ({ children }) => (
-            <blockquote className="my-2.5 border-l-2 pl-3 italic opacity-90">{children}</blockquote>
-          ),
-          code: ({ children, className: codeClass }) => (
-            <code
-              className={`font-mono text-[0.88em] px-1 py-0.5 rounded bg-slate-500/15 ${
-                codeClass || ''
-              }`}
-            >
-              {children}
-            </code>
-          ),
-          table: ({ children }) => (
-            <div className="my-3 w-full overflow-x-auto rounded-lg border v3-border">
-              <table className="w-full text-left border-collapse text-sm">{children}</table>
-            </div>
-          ),
-          th: ({ children }) => (
-            <th className="px-3 py-2 font-bold border-b v3-border v3-surface-alt">{children}</th>
-          ),
-          td: ({ children }) => <td className="px-3 py-2 border-b v3-border">{children}</td>,
-        }}
-      >
-        {normalized}
-      </ReactMarkdown>
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/*                          Sub-Component: Visual Wrap                        */
-/* -------------------------------------------------------------------------- */
-
-const V3VisualWrap: React.FC<{ visual?: VisualData | null }> = ({ visual }) => {
-  if (!visual || !visual.kode) return null;
-  return (
-    <div className="v3-visual-wrap my-3 rounded-xl border v3-border p-2.5 overflow-x-auto">
-      <VisualRenderer visual={visual} showZoomButton={false} />
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/*                              Main Page Component                           */
-/* -------------------------------------------------------------------------- */
-
 export const PreviewV3Page: React.FC = () => {
   useNoIndexMeta();
   const { slug = '' } = useParams<{ slug: string }>();
 
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [data, setData] = useState<PreviewV3Data | null>(null);
-  const [missingFile, setMissingFile] = useState<boolean>(false);
+  const [material, setMaterial] = useState<PreviewMaterialPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Test-first shortcut state
-  const [testFirstActive, setTestFirstActive] = useState<boolean>(false);
-  const langkah4Ref = useRef<HTMLElement | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.documentElement.classList.contains('dark');
+  });
+  const [fontScale, setFontScale] = useState<number>(1.0);
 
-  // Langkah 1 Pemantik state
-  const [pemantikChoice, setPemantikChoice] = useState<number | null>(null);
+  // Interactive 3-zone state (mirroring ThreeZoneMaterialViewer)
+  const [activeVariasiIndex, setActiveVariasiIndex] = useState<number>(0);
+  const [readTabs, setReadTabs] = useState<Set<number>>(new Set([0]));
+  const [examHookAnswer, setExamHookAnswer] = useState<number | null>(null);
+  const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
+  const [openPembahasan, setOpenPembahasan] = useState<Record<number, boolean>>({});
 
-  // Langkah 3 Completion steps reveal state
-  const [revealedSteps, setRevealedSteps] = useState<Record<number, boolean>>({});
-
-  // Sub-format 1B state
-  const [tab1B, setTab1B] = useState<'prioritas' | 'semua'>('prioritas');
-
-  // Sub-format 4A X-Ray state (max 1 active highlight block)
-  const [xrayMode, setXrayMode] = useState<XRayMode>('polos');
-
-  // Langkah 4 question states
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [confidence, setConfidence] = useState<Record<string, 'yakin' | 'ragu'>>({});
-  const [submitted, setSubmitted] = useState<Record<string, boolean>>({});
-  const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
-
-  // Auto-open all <details> during print
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const savedOpenStates: Array<{ el: HTMLDetailsElement; wasOpen: boolean }> = [];
-    const onBeforePrint = () => {
-      savedOpenStates.length = 0;
-      const root = rootRef.current;
-      if (!root) return;
-      root.querySelectorAll('details').forEach((el) => {
-        savedOpenStates.push({ el, wasOpen: el.open });
-        el.open = true;
-      });
-    };
-    const onAfterPrint = () => {
-      savedOpenStates.forEach(({ el, wasOpen }) => {
-        el.open = wasOpen;
-      });
-      savedOpenStates.length = 0;
-    };
-
-    window.addEventListener('beforeprint', onBeforePrint);
-    window.addEventListener('afterprint', onAfterPrint);
-    return () => {
-      window.removeEventListener('beforeprint', onBeforePrint);
-      window.removeEventListener('afterprint', onAfterPrint);
-    };
-  }, []);
-
-  // Load sample JSON
   useEffect(() => {
     let active = true;
-    const loadSample = async () => {
+    const loadMaterial = async () => {
       setLoading(true);
-      setMissingFile(false);
       setErrorMsg(null);
-      setData(null);
-      setPemantikChoice(null);
-      setRevealedSteps({});
-      setAnswers({});
-      setConfidence({});
-      setSubmitted({});
-      setInputErrors({});
-      setTestFirstActive(false);
-      setTab1B('prioritas');
-      setXrayMode('polos');
+      setActiveVariasiIndex(0);
+      setReadTabs(new Set([0]));
+      setExamHookAnswer(null);
+      setUserAnswers({});
+      setOpenPembahasan({});
 
       try {
         const res = await fetch(`/content/preview_v3/${slug}.json`, { cache: 'no-store' });
-        if (!res.ok) {
-          if (active) setMissingFile(true);
-          return;
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
-        if (!text.trim().startsWith('{')) {
-          if (active) setMissingFile(true);
-          return;
+        if (!text.trim().startsWith('{')) throw new Error('File JSON tidak ditemukan atau tidak valid');
+        const parsed = JSON.parse(text) as PreviewMaterialPayload;
+        if (!active) return;
+        setMaterial(parsed);
+        if (typeof document !== 'undefined') {
+          document.title = `Preview ${parsed.kode_subbab} — ${parsed.judul_subbab} | SkolAce`;
         }
-        const parsed = JSON.parse(text) as PreviewV3Data;
-        if (active) {
-          setData(parsed);
-        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } catch (err) {
         if (active) {
           setErrorMsg(
             err instanceof Error
-              ? `Gagal membaca JSON sampel: ${err.message}`
-              : 'Gagal membaca file sampel.'
+              ? `Gagal memuat materi preview "${slug}": ${err.message}`
+              : `Gagal memuat materi preview "${slug}".`
           );
         }
       } finally {
@@ -451,1083 +275,778 @@ export const PreviewV3Page: React.FC = () => {
       }
     };
 
-    if (slug) {
-      loadSample();
-    } else {
-      setMissingFile(true);
-      setLoading(false);
-    }
-
+    if (slug) loadMaterial();
     return () => {
       active = false;
     };
   }, [slug]);
 
-  const handleJumpToLangkah4 = () => {
-    setTestFirstActive(true);
-    if (langkah4Ref.current) {
-      langkah4Ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', next);
     }
   };
 
-  const handleSubmitQuestion = (q: SoalV3, qKey: string) => {
-    const rawAns = (answers[qKey] || '').trim();
-    if (!rawAns) {
-      setInputErrors((prev) => ({ ...prev, [qKey]: 'Pilih atau isi jawaban terlebih dahulu.' }));
-      return;
-    }
-
-    if (q.tipe === 'ISIAN_SINGKAT' && q.input_mode === 'sentence_num') {
-      const check = parseSentenceNum(rawAns, q.jumlah_kalimat);
-      if (!check.valid) {
-        setInputErrors((prev) => ({ ...prev, [qKey]: check.error || 'Input tidak valid.' }));
-        return;
-      }
-    }
-
-    setInputErrors((prev) => {
-      const next = { ...prev };
-      delete next[qKey];
-      return next;
-    });
-    setSubmitted((prev) => ({ ...prev, [qKey]: true }));
+  const handleFontScaleChange = (next: number) => {
+    setFontScale(Math.min(1.3, Math.max(0.85, Number(next.toFixed(2)))));
   };
 
-  const isQuestionCorrect = (q: SoalV3, qKey: string): boolean => {
-    const raw = (answers[qKey] || '').trim();
-    if (!raw) return false;
-    if (q.tipe === 'ISIAN_SINGKAT' && q.input_mode === 'sentence_num') {
-      const parsed = parseSentenceNum(raw, q.jumlah_kalimat);
-      const expected = parseInt(String(q.kunci).trim(), 10);
-      return parsed.valid && parsed.value === expected;
-    }
-    return raw.toLowerCase() === String(q.kunci).trim().toLowerCase();
+  const renderMarkdown = useCallback((text?: string) => (text ? <MemoMarkdown text={text} /> : null), []);
+  const renderInlineMarkdown = useCallback(
+    (text?: string) => (text ? <MemoInlineMarkdown text={text} /> : null),
+    []
+  );
+
+  const variasiList: VariasiInti[] = material?.zona_2_variasi_inti || [];
+  const soalList: SoalUjiPemahaman[] = material?.zona_3_uji_pemahaman || [];
+
+  const bagian1Items = useMemo(
+    () =>
+      variasiList
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => (item.nomor_variasi ?? 0) <= 5),
+    [variasiList]
+  );
+  const bagian2Items = useMemo(
+    () =>
+      variasiList
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => (item.nomor_variasi ?? 0) >= 6),
+    [variasiList]
+  );
+
+  const activeVariasi = variasiList[activeVariasiIndex];
+
+  const handleSelectTab = (idx: number) => {
+    setActiveVariasiIndex(idx);
+    setReadTabs((prev) => new Set([...prev, idx]));
   };
 
-  const isDark = theme === 'dark';
+  const progressPercentage = useMemo(() => {
+    const totalTabs = Math.max(1, variasiList.length);
+    const totalSoal = Math.max(1, soalList.length);
+    let score = 10;
+    if (examHookAnswer !== null) score += 15;
+    score += Math.round((readTabs.size / totalTabs) * 55);
+    const answeredCount = soalList.filter((s) => Boolean(userAnswers[s.nomor_soal])).length;
+    score += Math.round(Math.min(1, answeredCount / totalSoal) * 20);
+    return Math.min(100, Math.max(10, score));
+  }, [examHookAnswer, readTabs.size, variasiList.length, soalList, userAnswers]);
 
-  // Compute 1B priority items automatically if not explicitly provided
-  const priorityItems1B = useMemo<Diff1BItem[]>(() => {
-    if (!data?.subformat_1b) return [];
-    if (data.subformat_1b.prioritas_items && data.subformat_1b.prioritas_items.length > 0) {
-      return data.subformat_1b.prioritas_items;
-    }
-    const collected: Diff1BItem[] = [];
-    for (const g of data.subformat_1b.gugus || []) {
-      for (const b of g.butir || []) {
-        if (b.prioritas) collected.push(b);
-      }
-    }
-    return collected.length > 0
-      ? collected
-      : (data.subformat_1b.gugus?.[0]?.butir || []).slice(0, 4);
-  }, [data?.subformat_1b]);
+  const handleSelectQuizAnswer = (nomorSoal: number, key: string) => {
+    setUserAnswers((prev) => ({ ...prev, [nomorSoal]: key }));
+    setOpenPembahasan((prev) => ({ ...prev, [nomorSoal]: true }));
+  };
+
+  const togglePembahasan = (nomorSoal: number) => {
+    setOpenPembahasan((prev) => ({ ...prev, [nomorSoal]: !prev[nomorSoal] }));
+  };
+
+  const controlPillClass =
+    'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+
+  const isActiveTricky = (activeVariasi?.nomor_variasi ?? activeVariasiIndex + 1) >= 6;
 
   return (
     <div
-      ref={rootRef}
-      data-v3-theme={theme}
-      className={`preview-v3-root min-h-screen font-sans transition-colors ${
-        isDark ? 'bg-[#0B1120] text-[#F8FAFC]' : 'bg-[#FFFFFF] text-[#0F172A]'
+      className={`min-h-screen pb-14 transition-colors font-sans ${
+        isDark ? 'dark bg-[#070913] text-[#f8fafc]' : 'bg-[#F8FAFC] text-slate-800'
       }`}
     >
-      {/* Scoped theme, KaTeX, X-Ray & Print CSS (strictly isolated to .preview-v3-root) */}
-      <style>{`
-        .preview-v3-root {
-          --v3-bg: #0B1120;
-          --v3-surface: #111827;
-          --v3-surface-alt: #182235;
-          --v3-border: #1F2937;
-          --v3-text: #F8FAFC;
-          --v3-text-muted: #CBD5E1;
-          --v3-blue: #38BDF8;
-          --v3-blue-bg: rgba(56, 189, 248, 0.16);
-          --v3-amber: #FBBF24;
-          --v3-amber-bg: rgba(251, 191, 36, 0.16);
-          --v3-green: #34D399;
-          --v3-green-bg: rgba(52, 211, 153, 0.16);
-          --v3-red: #F87171;
-          --v3-red-bg: rgba(248, 113, 113, 0.18);
-          --v3-neutral-border: #64748B;
-        }
-        .preview-v3-root[data-v3-theme="light"] {
-          --v3-bg: #FFFFFF;
-          --v3-surface: #FFFFFF;
-          --v3-surface-alt: #F8FAFC;
-          --v3-border: #CBD5E1;
-          --v3-text: #0F172A;
-          --v3-text-muted: #475569;
-          --v3-blue: #0369A1;
-          --v3-blue-bg: rgba(3, 105, 161, 0.09);
-          --v3-amber: #92400E;
-          --v3-amber-bg: rgba(146, 64, 14, 0.09);
-          --v3-green: #047857;
-          --v3-green-bg: rgba(4, 120, 87, 0.09);
-          --v3-red: #B91C1C;
-          --v3-red-bg: rgba(185, 28, 28, 0.09);
-          --v3-neutral-border: #64748B;
-        }
-        .preview-v3-root .v3-surface { background-color: var(--v3-surface); }
-        .preview-v3-root .v3-surface-alt { background-color: var(--v3-surface-alt); }
-        .preview-v3-root .v3-border { border-color: var(--v3-border); }
-        .preview-v3-root .v3-muted { color: var(--v3-text-muted); }
-
-        /* KaTeX local theme override & no vertical clipping */
-        .preview-v3-root .katex,
-        .preview-v3-root .katex * {
-          color: var(--v3-text) !important;
-          border-color: var(--v3-text) !important;
-        }
-        .preview-v3-root .katex-display {
-          overflow-x: auto;
-          overflow-y: visible !important;
-          padding: 0.45rem 0.25rem;
-          max-width: 100%;
-        }
-        .preview-v3-root .v3-markdown,
-        .preview-v3-root .v3-markdown p,
-        .preview-v3-root .v3-markdown li {
-          overflow-y: visible;
-        }
-
-        /* X-Ray highlights (max 1 bg block active at a time) */
-        .preview-v3-root .v3-xray-bukti {
-          background-color: var(--v3-blue-bg);
-          color: var(--v3-text);
-          border-radius: 3px;
-          padding: 0 2px;
-        }
-        .preview-v3-root .v3-xray-transisi-bg {
-          background-color: var(--v3-amber-bg);
-          color: var(--v3-text);
-          border-radius: 3px;
-          padding: 0 2px;
-        }
-        .preview-v3-root .v3-xray-transisi-dotted {
-          text-decoration-line: underline;
-          text-decoration-style: dotted;
-          text-decoration-thickness: 2px;
-          text-underline-offset: 3px;
-          text-decoration-color: var(--v3-amber);
-          font-weight: 600;
-          font-style: normal;
-        }
-        .preview-v3-root .v3-xray-parafrasa {
-          background-color: var(--v3-green-bg);
-          color: var(--v3-text);
-          border-radius: 3px;
-          padding: 0 2px;
-        }
-        .preview-v3-root .v3-print-tag {
-          display: none;
-        }
-
-        /* Semantic chips */
-        .preview-v3-root .v3-chip-blue {
-          background-color: var(--v3-blue-bg);
-          color: var(--v3-blue);
-          border: 1px solid color-mix(in srgb, var(--v3-blue) 35%, transparent);
-        }
-        .preview-v3-root .v3-chip-amber {
-          background-color: var(--v3-amber-bg);
-          color: var(--v3-amber);
-          border: 1px solid color-mix(in srgb, var(--v3-amber) 35%, transparent);
-        }
-        .preview-v3-root .v3-chip-green {
-          background-color: var(--v3-green-bg);
-          color: var(--v3-green);
-          border: 1px solid color-mix(in srgb, var(--v3-green) 35%, transparent);
-        }
-        .preview-v3-root .v3-chip-red {
-          background-color: var(--v3-red-bg);
-          color: var(--v3-red);
-          border: 1px solid color-mix(in srgb, var(--v3-red) 35%, transparent);
-        }
-
-        /* Light mode SVG visual legibility */
-        .preview-v3-root[data-v3-theme="light"] .v3-visual-wrap {
-          background-color: #F8FAFC;
-        }
-
-        /* Print B&W Mode (tint 0%, border-only semantics, auto-open details, text tags) */
-        @media print {
-          .preview-v3-root,
-          .preview-v3-root * {
-            background: #FFFFFF !important;
-            background-color: #FFFFFF !important;
-            color: #000000 !important;
-            box-shadow: none !important;
-            text-shadow: none !important;
-          }
-          .preview-v3-root .no-print {
-            display: none !important;
-          }
-          .preview-v3-root .katex,
-          .preview-v3-root .katex * {
-            color: #000000 !important;
-            border-color: #000000 !important;
-          }
-          .preview-v3-root .v3-border-benar,
-          .preview-v3-root .v3-chip-green {
-            border: 1.5px solid #000000 !important;
-          }
-          .preview-v3-root .v3-border-salah,
-          .preview-v3-root .v3-chip-red {
-            border: 1.5px dashed #000000 !important;
-          }
-          .preview-v3-root .v3-border-netral,
-          .preview-v3-root .v3-chip-blue,
-          .preview-v3-root .v3-chip-amber {
-            border: 3px double #000000 !important;
-          }
-          .preview-v3-root .v3-xray-bukti,
-          .preview-v3-root .v3-xray-transisi-bg,
-          .preview-v3-root .v3-xray-transisi-dotted,
-          .preview-v3-root .v3-xray-parafrasa {
-            text-decoration: none !important;
-            padding: 0 !important;
-          }
-          .preview-v3-root .v3-print-tag {
-            display: inline !important;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.78em;
-            font-weight: 700;
-            margin-right: 2px;
-          }
-          .preview-v3-root details > :not(summary) {
-            display: block !important;
-          }
-          .preview-v3-root section,
-          .preview-v3-root article {
-            break-inside: avoid;
-          }
-        }
-      `}</style>
-
-      {/* Top Sticky Control Bar */}
-      <div
-        className={`no-print sticky top-0 z-30 border-b v3-border backdrop-blur-md ${
-          isDark ? 'bg-[#0B1120]/95' : 'bg-[#FFFFFF]/95'
+      {/* STICKY HEADER — Disalin langsung dari PdfMaterialReader.tsx */}
+      <header
+        className={`sticky top-0 z-50 w-full backdrop-blur-md border-b shadow-2xs ${
+          isDark
+            ? 'bg-[#0c1224]/95 border-slate-800/80'
+            : 'bg-[#F8FAFC]/95 border-slate-200/80'
         }`}
       >
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3.5 py-2">
-          <Link
-            to="/preview-v3"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border v3-border px-2.5 text-xs font-semibold v3-muted hover:opacity-80"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Daftar
-          </Link>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border v3-border px-2.5 text-xs font-semibold v3-muted cursor-pointer"
-              aria-label="Cetak PDF hitam-putih"
-              title="Cetak PDF Hitam-Putih"
-            >
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Cetak</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border v3-border px-2.5 text-xs font-semibold cursor-pointer"
-              aria-label={isDark ? 'Ubah ke tema terang' : 'Ubah ke tema gelap'}
-            >
-              {isDark ? (
-                <>
-                  <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                  <span>Terang</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5 text-[#0369A1]" aria-hidden="true" />
-                  <span>Gelap</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-2xl px-3.5 py-5 sm:px-5 pb-16">
-        {loading && (
-          <div className="space-y-4">
-            <div className="h-10 w-2/3 rounded-lg v3-surface border v3-border animate-pulse" />
-            <div className="h-32 rounded-xl v3-surface border v3-border animate-pulse" />
-            <div className="h-44 rounded-xl v3-surface border v3-border animate-pulse" />
-          </div>
-        )}
-
-        {!loading && missingFile && (
-          <div className="rounded-xl border v3-border v3-surface p-6 text-center">
-            <AlertTriangle className="mx-auto h-8 w-8 text-amber-400 mb-3" aria-hidden="true" />
-            <h1 className="text-lg font-bold mb-2">Sampel Belum Tersedia</h1>
-            <p className="text-sm v3-muted leading-relaxed">
-              File sampel belum tersedia di{' '}
-              <code className="font-mono text-xs break-all">
-                public/content/preview_v3/{slug}.json
-              </code>
-            </p>
+        <div className="max-w-[760px] mx-auto px-3 sm:px-8 py-2.5 flex items-center justify-between gap-1.5 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <Link
               to="/preview-v3"
-              className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-lg border v3-border px-4 text-sm font-semibold v3-chip-blue"
+              className="inline-flex items-center gap-1 p-1 sm:px-2 sm:py-1 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition shrink-0 text-xs font-semibold"
+              title="Kembali ke Daftar Preview"
+              aria-label="Kembali ke Daftar Preview"
             >
-              Kembali ke Daftar Sampel
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Preview</span>
             </Link>
-          </div>
-        )}
 
-        {!loading && errorMsg && (
-          <div className="rounded-xl border v3-border-salah p-4 text-sm" style={{ color: 'var(--v3-red)' }}>
-            {errorMsg}
-          </div>
-        )}
+            <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-wide px-1.5 sm:px-2.5 py-1 rounded-md shrink-0 uppercase bg-slate-800 dark:bg-slate-700 text-white">
+              {material?.kode_subbab || slug}
+            </span>
 
-        {!loading && data && (
-          <>
-            {/* Thin Test-First Shortcut Header */}
-            <div className="no-print mb-4 rounded-xl border v3-border v3-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium v3-muted">
-                Sudah menguasai topik ini?
+            {material?.judul_subbab && (
+              <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 truncate hidden md:inline max-w-[210px]">
+                {material.judul_subbab}
               </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Progress */}
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="font-mono text-[11px] sm:text-xs font-bold text-slate-600 dark:text-slate-300 min-w-[28px] text-right">
+                {progressPercentage}%
+              </span>
+              <div className="hidden sm:block w-16 h-2 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700">
+                <div
+                  className="h-full transition-all duration-500 ease-out rounded-full bg-[#3B82F6]"
+                  style={{ width: `${progressPercentage}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Pengatur Ukuran Font */}
+            <div className={`flex items-center rounded-xl p-0.5 border shadow-2xs ${controlPillClass}`}>
               <button
                 type="button"
-                onClick={handleJumpToLangkah4}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-bold v3-chip-blue cursor-pointer"
+                onClick={() => handleFontScaleChange(fontScale - 0.1)}
+                disabled={fontScale <= 0.85}
+                className="px-1 sm:px-1.5 py-1 text-[11px] font-black hover:bg-white/60 dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition cursor-pointer"
+                aria-label="Perkecil Ukuran Teks"
               >
-                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-                Langsung Uji Langkah 4
+                A-
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFontScaleChange(1.0)}
+                className="px-1 sm:px-1.5 py-1 text-[10px] sm:text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                aria-label="Reset Ukuran Normal"
+              >
+                {Math.round(fontScale * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFontScaleChange(fontScale + 0.1)}
+                disabled={fontScale >= 1.3}
+                className="px-1 sm:px-1.5 py-1 text-[11px] font-black hover:bg-white/60 dark:hover:bg-slate-700 rounded-lg disabled:opacity-30 transition cursor-pointer"
+                aria-label="Perbesar Ukuran Teks"
+              >
+                A+
               </button>
             </div>
 
-            {/* Title Header */}
-            <header className="mb-6">
-              <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                <span className="rounded px-2 py-0.5 text-[11px] font-bold v3-chip-blue v3-border-netral">
-                  {data.subtes}
-                </span>
-                <span className="rounded px-2 py-0.5 font-mono text-[11px] font-semibold v3-chip-amber v3-border-netral">
-                  Format {data.format}
-                </span>
-                {data.schema_version && (
-                  <span className="rounded px-2 py-0.5 font-mono text-[11px] v3-muted border v3-border">
-                    v{data.schema_version}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`p-1.5 rounded-xl border transition cursor-pointer ${controlPillClass}`}
+              aria-label="Ganti tema terang/gelap"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="py-6 sm:py-8 w-full">
+        {loading && (
+          <div className="max-w-[760px] mx-auto px-4 sm:px-8">
+            <div className="py-20 text-center bg-white dark:bg-[#0F172A] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="inline-block w-8 h-8 border-4 border-blue-600 dark:border-sky-400 border-t-transparent rounded-full animate-spin mb-3" />
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                Memuat materi preview...
+              </p>
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="max-w-[760px] mx-auto px-4 sm:px-8">
+            <div className="rounded-2xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 p-5 text-sm text-rose-800 dark:text-rose-200 space-y-3">
+              <p>{errorMsg}</p>
+              <Link
+                to="/preview-v3"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Kembali ke /preview-v3
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {!loading && !errorMsg && material && (
+          <article
+            className="w-full max-w-[760px] mx-auto space-y-8 sm:space-y-10 pb-16 px-3.5 sm:px-8 transition-all"
+            style={{ fontSize: `calc(0.96875rem * ${fontScale})` }}
+          >
+            {/* =================================================================
+                ZONA 1: PETA TAKTIS SUB-BAB
+                ================================================================= */}
+            <section aria-labelledby="subbab-title" className="space-y-5 sm:space-y-6">
+              <div className="space-y-2.5 px-0.5 sm:px-0">
+                <nav
+                  aria-label="Breadcrumb"
+                  className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400"
+                >
+                  <span>{material.subtes}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                  <span className="text-slate-700 dark:text-slate-300 font-semibold">
+                    {material.bab}
                   </span>
-                )}
-                {typeof data.estimasi_menit === 'number' && (
-                  <span className="rounded px-2 py-0.5 text-[11px] v3-muted border v3-border">
-                    ~{data.estimasi_menit} mnt
+                </nav>
+
+                <h1
+                  id="subbab-title"
+                  className="text-xl sm:text-2xl font-extrabold text-[#1E293B] dark:text-white leading-tight tracking-tight"
+                >
+                  {material.judul_subbab}
+                </h1>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {material.zona_1_peta_taktis?.frekuensi_utbk && (
+                    <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium px-3 py-1 rounded-full border shadow-2xs bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                      <Flame className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
+                      <span>Frekuensi UTBK:</span>
+                      <strong className="font-bold text-slate-900 dark:text-white">
+                        {material.zona_1_peta_taktis.frekuensi_utbk}
+                      </strong>
+                    </span>
+                  )}
+                  <span className="inline-flex items-center text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200">
+                    Preview Layout Utama
                   </span>
-                )}
+                </div>
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
-                {data.title}
-              </h1>
-            </header>
 
-            {/* LANGKAH 1: PEMANTIK */}
-            {data.langkah_1_pemantik && (
-              <section className="mb-6 rounded-xl border v3-border v3-surface p-4" aria-labelledby="heading-l1">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="rounded px-2 py-0.5 font-mono text-[11px] font-bold v3-chip-amber v3-border-netral">
-                    LANGKAH 1
-                  </span>
-                  <h2 id="heading-l1" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                    Pemantik Cepat
-                  </h2>
-                </div>
+              {/* 1. PEMANTIK LOGIKA (EXAM HOOK) */}
+              {material.zona_1_peta_taktis?.exam_hook && (
+                <div className="rounded-2xl border p-3.5 sm:p-6 shadow-xs space-y-4 max-w-full overflow-x-clip bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      <span className="w-2 h-2 rounded-full animate-pulse bg-[#3B82F6]" />
+                      Pemantik Logika
+                    </span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500 font-medium font-mono">
+                      Tebak Dulu
+                    </span>
+                  </div>
 
-                <V3Markdown content={data.langkah_1_pemantik.pertanyaan} className="mb-3" />
-
-                <div className="space-y-2">
-                  {data.langkah_1_pemantik.opsi.map((opt, idx) => {
-                    const selected = pemantikChoice === idx;
-                    const isRight = idx === data.langkah_1_pemantik!.jawaban_benar_index;
-                    let cls = 'border v3-border v3-surface-alt';
-                    if (pemantikChoice !== null) {
-                      if (isRight) cls = 'v3-chip-green v3-border-benar';
-                      else if (selected) cls = 'v3-chip-red v3-border-salah';
-                    }
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setPemantikChoice(idx)}
-                        className={`w-full min-h-[44px] rounded-lg px-3 py-2 text-left text-sm transition-colors flex items-start gap-2.5 cursor-pointer ${cls}`}
-                      >
-                        <span className="font-mono font-bold shrink-0">
-                          {String.fromCharCode(65 + idx)}.
-                        </span>
-                        <span className="flex-1">{renderAccessibleTokens(opt)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {pemantikChoice !== null && (
-                  <div className="mt-3 rounded-lg border v3-border v3-surface-alt p-3">
-                    <div className="flex items-center gap-1.5 text-xs font-bold mb-1">
-                      <Lightbulb className="h-3.5 w-3.5" style={{ color: 'var(--v3-amber)' }} aria-hidden="true" />
-                      <span>Penjelasan Kilat</span>
+                  <div className="rounded-2xl border border-l-4 p-3.5 sm:p-5 max-w-full overflow-x-clip bg-slate-50/90 dark:bg-slate-800/50 border-slate-200/90 dark:border-slate-800 border-l-slate-400 dark:border-l-slate-600/70">
+                    <div className="text-[15px] sm:text-[15.5px] text-slate-800 dark:text-slate-100 leading-[1.85] max-w-full">
+                      {renderMarkdown(material.zona_1_peta_taktis.exam_hook.pertanyaan_pemantik)}
                     </div>
-                    <V3Markdown content={data.langkah_1_pemantik.penjelasan_kilat} />
                   </div>
-                )}
-              </section>
-            )}
 
-            {/* LANGKAH 2: INTI KERJA */}
-            {data.langkah_2_inti && (
-              <section className="mb-6 rounded-xl border v3-border v3-surface p-4" aria-labelledby="heading-l2">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="rounded px-2 py-0.5 font-mono text-[11px] font-bold v3-chip-blue v3-border-netral">
-                    LANGKAH 2
-                  </span>
-                  <h2 id="heading-l2" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                    {data.langkah_2_inti.judul || 'Inti Kerja'}
-                  </h2>
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    {material.zona_1_peta_taktis.exam_hook.opsi_cepat.map((opsi, idx) => {
+                      const isSelected = examHookAnswer === idx;
+                      const isCorrect =
+                        idx === material.zona_1_peta_taktis.exam_hook?.jawaban_benar_index;
 
-                <V3Markdown content={data.langkah_2_inti.ringkasan_markdown} />
-                <V3VisualWrap visual={data.langkah_2_inti.visual} />
+                      let buttonClass =
+                        'border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500';
+                      if (isSelected) {
+                        buttonClass = isCorrect
+                          ? 'border-2 border-[#10B981] bg-[#ECFDF5] dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100 shadow-2xs'
+                          : 'border-2 border-[#F59E0B] bg-[#FFFBEB] dark:bg-amber-950/75 text-amber-950 dark:text-amber-100 shadow-2xs';
+                      }
 
-                {data.langkah_2_inti.radar_jebakan && data.langkah_2_inti.radar_jebakan.length > 0 && (
-                  <div className="mt-4 rounded-lg border v3-border-salah p-3">
-                    <div className="flex items-center gap-1.5 text-xs font-bold mb-1.5" style={{ color: 'var(--v3-red)' }}>
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Radar Jebakan</span>
-                    </div>
-                    <ul className="list-disc pl-5 space-y-1 text-sm">
-                      {data.langkah_2_inti.radar_jebakan.map((trap, i) => (
-                        <li key={i}>
-                          <V3Markdown content={trap} className="inline-block" />
-                        </li>
-                      ))}
-                    </ul>
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setExamHookAnswer(idx)}
+                          className={`w-full py-3 px-4 rounded-xl font-semibold text-sm sm:text-[15px] transition-all cursor-pointer text-left ${buttonClass}`}
+                        >
+                          {renderInlineMarkdown(opsi)}
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-              </section>
-            )}
 
-            {/* SUB-FORMAT 1B: Prioritas (Stacked Diff) & Semua (Akordion Gugus) */}
-            {data.subformat_1b && (
-              <section className="mb-6 rounded-xl border v3-border v3-surface p-4" aria-labelledby="heading-1b">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 id="heading-1b" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                    {data.subformat_1b.judul || 'Tabel Perbandingan Cepat (1B)'}
-                  </h2>
-                  <span className="font-mono text-[11px] v3-chip-amber px-1.5 py-0.5 rounded v3-border-netral">
-                    1B
-                  </span>
-                </div>
-
-                {/* Sticky Tabs */}
-                <div
-                  role="tablist"
-                  aria-label="Mode tampilan sub-format 1B"
-                  className={`no-print sticky top-[55px] z-20 mb-3 grid grid-cols-2 gap-1.5 rounded-xl border v3-border p-1 ${
-                    isDark ? 'bg-[#0B1120]' : 'bg-[#F8FAFC]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab1B === 'prioritas'}
-                    onClick={() => setTab1B('prioritas')}
-                    className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      tab1B === 'prioritas' ? 'v3-chip-blue' : 'v3-muted'
-                    }`}
-                  >
-                    Prioritas ({priorityItems1B.length})
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={tab1B === 'semua'}
-                    onClick={() => setTab1B('semua')}
-                    className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      tab1B === 'semua' ? 'v3-chip-blue' : 'v3-muted'
-                    }`}
-                  >
-                    Semua ({data.subformat_1b.gugus.length} gugus)
-                  </button>
-                </div>
-
-                {/* Tab Panel: Prioritas (Stacked Diff Cards) */}
-                {tab1B === 'prioritas' && (
-                  <div className="space-y-2.5" role="tabpanel" aria-label="Daftar prioritas stacked diff">
-                    {priorityItems1B.map((item, idx) => (
-                      <article
-                        key={item.id || idx}
-                        className="rounded-lg border v3-border v3-surface-alt p-3 space-y-1.5"
-                      >
-                        <div className="flex items-start justify-between gap-2 text-sm">
-                          <span className="inline-flex items-center gap-1.5 font-medium line-through decoration-1 opacity-85">
-                            <span role="img" aria-label="Salah" className="font-bold" style={{ color: 'var(--v3-red)' }}>
-                              ✕
-                            </span>
-                            <span>{renderAccessibleTokens(item.tidak_baku)}</span>
-                          </span>
-                          {item.label && (
-                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded v3-border border v3-muted shrink-0">
-                              {item.label}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold">
-                          <span role="img" aria-label="Benar" style={{ color: 'var(--v3-green)' }}>
-                            ✓
-                          </span>
-                          <span>{renderAccessibleTokens(item.baku)}</span>
-                        </div>
-                        {item.catatan && (
-                          <p className="text-xs v3-muted leading-relaxed pt-0.5">
-                            {renderAccessibleTokens(item.catatan)}
-                          </p>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                )}
-
-                {/* Tab Panel: Semua (Accordion <details> per gugus, only gugus 1 open default) */}
-                {tab1B === 'semua' && (
-                  <div className="space-y-2.5" role="tabpanel" aria-label="Semua gugus">
-                    {data.subformat_1b.gugus.map((gugus, gIdx) => (
-                      <details
-                        key={gugus.id || gIdx}
-                        open={gIdx === 0}
-                        className="group rounded-lg border v3-border v3-surface-alt overflow-hidden"
-                      >
-                        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-bold select-none">
-                          <span>
-                            {gIdx + 1}. {gugus.nama_gugus}
-                          </span>
-                          <ChevronDown
-                            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 v3-muted"
-                            aria-hidden="true"
-                          />
-                        </summary>
-                        <div className="border-t v3-border p-3 space-y-2">
-                          {gugus.ringkasan && (
-                            <p className="text-xs v3-muted mb-2">{gugus.ringkasan}</p>
-                          )}
-                          {gugus.butir.map((b, bIdx) => (
-                            <div
-                              key={b.id || bIdx}
-                              className="rounded-lg border v3-border v3-surface p-2.5 text-sm space-y-1"
-                            >
-                              <div className="flex items-center gap-1.5 opacity-85 line-through">
-                                <span role="img" aria-label="Salah" style={{ color: 'var(--v3-red)' }}>
-                                  ✕
-                                </span>
-                                <span>{renderAccessibleTokens(b.tidak_baku)}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 font-bold">
-                                <span role="img" aria-label="Benar" style={{ color: 'var(--v3-green)' }}>
-                                  ✓
-                                </span>
-                                <span>{renderAccessibleTokens(b.baku)}</span>
-                              </div>
-                              {b.catatan && (
-                                <p className="text-xs v3-muted">
-                                  {renderAccessibleTokens(b.catatan)}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </details>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* SUB-FORMAT 4A: X-Ray Passage */}
-            {data.subformat_4a && (
-              <section className="mb-6 rounded-xl border v3-border v3-surface p-4" aria-labelledby="heading-4a">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <Eye className="h-4 w-4" style={{ color: 'var(--v3-blue)' }} aria-hidden="true" />
-                    <h2 id="heading-4a" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                      {data.subformat_4a.judul || 'X-Ray Passage (4A)'}
-                    </h2>
-                  </div>
-                  <span className="font-mono text-[11px] v3-chip-blue px-1.5 py-0.5 rounded v3-border-netral">
-                    4A
-                  </span>
-                </div>
-
-                {/* X-Ray Mode Selector (max 1 bg highlight active at a time) */}
-                <div
-                  role="tablist"
-                  aria-label="Lapisan sorotan X-Ray Passage"
-                  className="no-print mb-3 flex flex-wrap gap-1.5"
-                >
-                  {(
-                    [
-                      { id: 'polos', label: 'Polos' },
-                      { id: 'bukti', label: 'Bukti' },
-                      { id: 'transisi', label: 'Transisi & Nada' },
-                      { id: 'parafrasa', label: 'Parafrasa' },
-                    ] as const
-                  ).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={xrayMode === mode.id}
-                      onClick={() => setXrayMode(mode.id)}
-                      className={`min-h-[38px] rounded-lg px-2.5 text-xs font-semibold border transition-colors cursor-pointer ${
-                        xrayMode === mode.id
-                          ? mode.id === 'bukti'
-                            ? 'v3-chip-blue'
-                            : mode.id === 'transisi'
-                              ? 'v3-chip-amber'
-                              : mode.id === 'parafrasa'
-                                ? 'v3-chip-green'
-                                : 'v3-surface-alt v3-border'
-                          : 'v3-border v3-muted'
+                  {examHookAnswer !== null && (
+                    <div
+                      className={`rounded-xl p-4 border-l-4 text-[15px] leading-relaxed ${
+                        examHookAnswer ===
+                        material.zona_1_peta_taktis.exam_hook.jawaban_benar_index
+                          ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 border-l-[#10B981] text-emerald-950 dark:text-emerald-100'
+                          : 'bg-[#FFFBEB] dark:bg-amber-950/50 border-l-[#F59E0B] text-amber-950 dark:text-amber-100'
                       }`}
                     >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Legend note when Bukti is active */}
-                {xrayMode === 'bukti' && (
-                  <p className="no-print mb-2.5 text-[11px] v3-muted">
-                    Latar biru = <strong>Bukti</strong>. Garis bawah titik-titik (<em>dotted</em>) ={' '}
-                    <strong>Transisi &amp; Nada</strong>.
-                  </p>
-                )}
-
-                <div className="rounded-lg border v3-border v3-surface-alt p-3.5 space-y-3 text-[15px] leading-relaxed">
-                  {data.subformat_4a.paragraphs.map((para, pIdx) => (
-                    <p key={para.id || pIdx}>
-                      {para.label && (
-                        <span className="font-mono text-xs font-bold mr-1.5 v3-muted">
-                          {para.label}
-                        </span>
-                      )}
-                      {para.segments.map((seg, sIdx) => {
-                        let cls = '';
-                        if (seg.tag === 'bukti' && xrayMode === 'bukti') {
-                          cls = 'v3-xray-bukti';
-                        } else if (seg.tag === 'transisi') {
-                          if (xrayMode === 'transisi') cls = 'v3-xray-transisi-bg';
-                          else if (xrayMode === 'bukti') cls = 'v3-xray-transisi-dotted';
-                        } else if (seg.tag === 'parafrasa' && xrayMode === 'parafrasa') {
-                          cls = 'v3-xray-parafrasa';
-                        }
-
-                        const printTag = seg.tag_id
-                          ? `[${seg.tag_id}]`
-                          : seg.tag === 'bukti'
-                            ? `[B${sIdx + 1}]`
-                            : seg.tag === 'transisi'
-                              ? `[T${sIdx + 1}]`
-                              : seg.tag === 'parafrasa'
-                                ? `[P${sIdx + 1}]`
-                                : '';
-
-                        return (
-                          <span key={sIdx} className={cls} aria-label={seg.ref_aria}>
-                            {seg.tag && <span className="v3-print-tag">{printTag}</span>}
-                            {renderAccessibleTokens(seg.text)}
-                          </span>
-                        );
-                      })}
-                    </p>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* LANGKAH 3: VARIASI INTI */}
-            {data.langkah_3_variasi && data.langkah_3_variasi.length > 0 && (
-              <section className="mb-6 space-y-4" aria-labelledby="heading-l3">
-                <div className="flex items-center gap-2">
-                  <span className="rounded px-2 py-0.5 font-mono text-[11px] font-bold v3-chip-green v3-border-netral">
-                    LANGKAH 3
-                  </span>
-                  <h2 id="heading-l3" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                    Variasi Pola &amp; Completion Step
-                  </h2>
-                </div>
-
-                {data.langkah_3_variasi.map((v, vIdx) => {
-                  const isStepOpen = Boolean(revealedSteps[vIdx]);
-                  return (
-                    <article
-                      key={v.kode || v.nomor || vIdx}
-                      className="rounded-xl border v3-border v3-surface p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        {v.kode && (
-                          <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded v3-chip-green v3-border-netral">
-                            {v.kode}
-                          </span>
+                      <div className="font-bold mb-1 flex items-center gap-1.5">
+                        {examHookAnswer ===
+                        material.zona_1_peta_taktis.exam_hook.jawaban_benar_index ? (
+                          <>
+                            <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                            <span>Tepat Sekali!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Lightbulb className="w-4 h-4 text-[#F59E0B]" />
+                            <span>Penjelasan Kilat:</span>
+                          </>
                         )}
-                        <h3 className="text-base font-bold leading-snug">{v.nama}</h3>
                       </div>
-
-                      {v.stimulus && (
-                        <div className="rounded-lg border v3-border v3-surface-alt p-3">
-                          <V3Markdown content={v.stimulus} />
-                        </div>
-                      )}
-
-                      <V3VisualWrap visual={v.visual} />
-
-                      {v.langkah_analisis && v.langkah_analisis.length > 0 && (
-                        <ol className="list-decimal pl-5 space-y-1.5 text-sm">
-                          {v.langkah_analisis.map((step, sIdx) => (
-                            <li key={sIdx}>
-                              <V3Markdown content={step} />
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-
-                      {v.bedah_markdown && <V3Markdown content={v.bedah_markdown} />}
-
-                      {v.completion_step && (
-                        <div className="rounded-lg border v3-border-netral p-3 space-y-2">
-                          <div className="flex items-center gap-1.5 text-xs font-bold">
-                            <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--v3-blue)' }} aria-hidden="true" />
-                            <span>Completion Step</span>
-                          </div>
-                          <V3Markdown content={v.completion_step.prompt} />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedSteps((prev) => ({ ...prev, [vIdx]: !prev[vIdx] }))
-                            }
-                            className="no-print inline-flex min-h-[40px] items-center rounded-lg px-3 text-xs font-bold v3-chip-blue cursor-pointer"
-                          >
-                            {isStepOpen ? 'Sembunyikan Langkah Akhir' : 'Cek Langkah Akhir'}
-                          </button>
-                          {(isStepOpen || false) && (
-                            <div className="rounded-lg border v3-border-benar p-2.5 text-sm">
-                              <V3Markdown content={v.completion_step.jawaban_kunci} />
-                              {v.completion_step.catatan && (
-                                <p className="mt-1.5 text-xs v3-muted">
-                                  {v.completion_step.catatan}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </section>
-            )}
-
-            {/* LANGKAH 4: UJI PEMAHAMAN INTERAKTIF (TANPA BOCORAN) */}
-            <section
-              id="langkah-4"
-              ref={langkah4Ref}
-              className="scroll-mt-16 space-y-4"
-              aria-labelledby="heading-l4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="rounded px-2 py-0.5 font-mono text-[11px] font-bold v3-chip-blue v3-border-netral">
-                    LANGKAH 4
-                  </span>
-                  <h2 id="heading-l4" className="text-sm font-bold uppercase tracking-wide v3-muted">
-                    Uji Pemahaman Interaktif
-                  </h2>
+                      <div className="max-w-full leading-[1.85]">
+                        {renderMarkdown(material.zona_1_peta_taktis.exam_hook.penjelasan_kilat)}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {testFirstActive && (
-                  <span className="no-print rounded-full px-2 py-0.5 font-mono text-[10px] font-bold v3-chip-amber">
-                    Mode Test-First
-                  </span>
-                )}
+              )}
+
+              {/* Pemisah Estetik */}
+              <div className="relative flex items-center justify-center my-6 select-none">
+                <div className="w-full border-t border-dashed border-slate-300 dark:border-slate-800" />
+                <div className="absolute px-3.5 py-1 rounded-full text-xs font-extrabold border flex items-center gap-1.5 shadow-2xs bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-800">
+                  <span>📘 Gambaran Garis Besar</span>
+                </div>
               </div>
 
-              {(data.langkah_4_uji_pemahaman || []).map((q, qIdx) => {
-                const qKey = q.id || `q-${q.nomor || qIdx}`;
-                const prevType =
-                  qIdx > 0 ? data.langkah_4_uji_pemahaman?.[qIdx - 1]?.tipe : undefined;
-                const showTestFirstHint =
-                  testFirstActive &&
-                  q.tipe &&
-                  q.tipe !== prevType &&
-                  Boolean(INPUT_MECHANICS_HINTS[q.tipe]);
+              {/* 2. KARTU KONSEP INTI + TABEL GARIS BESAR */}
+              {material.zona_1_peta_taktis?.konsep_inti_markdown && (
+                <div className="rounded-2xl border border-l-4 p-3.5 sm:p-6 space-y-3.5 max-w-full overflow-x-clip shadow-xs bg-[#EFF6FF] dark:bg-blue-950/25 border-[#3B82F6]/40 dark:border-blue-900/50 border-l-blue-600 dark:border-l-blue-800/70">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg" aria-hidden="true">📘</span>
+                    <h2 className="text-[17px] sm:text-lg font-extrabold text-blue-950 dark:text-blue-100">
+                      Kartu Konsep Inti: Peta Pola &amp; Aturan
+                    </h2>
+                  </div>
 
-                const userAnswer = answers[qKey] || '';
-                const userConfidence = confidence[qKey];
-                const isSubmitted = Boolean(submitted[qKey]);
-                const isCorrect = isSubmitted && isQuestionCorrect(q, qKey);
-                const err = inputErrors[qKey];
+                  <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-900 dark:text-slate-100 max-w-full">
+                    {renderMarkdown(material.zona_1_peta_taktis.konsep_inti_markdown)}
+                  </div>
+                </div>
+              )}
 
-                return (
-                  <article
-                    key={qKey}
-                    className="rounded-xl border v3-border v3-surface p-4 space-y-3"
-                  >
-                    {/* Neutral Question Header (NO variation name spoiler before answering!) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs font-bold">
-                          Soal {q.nomor || qIdx + 1}
+              {/* 3. RADAR JEBAKAN UTBK */}
+              {material.zona_1_peta_taktis?.radar_jebakan_utbk?.length > 0 && (
+                <div className="rounded-2xl border border-l-4 p-3.5 sm:p-6 space-y-3.5 max-w-full overflow-x-clip shadow-xs bg-[#FFFBEB] dark:bg-amber-950/20 border-[#F59E0B]/45 dark:border-amber-900/45 border-l-[#F59E0B] dark:border-l-amber-700/60">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg" aria-hidden="true">⚠️</span>
+                    <h2 className="text-[17px] sm:text-lg font-extrabold text-amber-950 dark:text-amber-100">
+                      Radar Jebakan UTBK
+                    </h2>
+                  </div>
+
+                  <ol className="space-y-3 text-[15px] sm:text-[15.5px] max-w-full">
+                    {material.zona_1_peta_taktis.radar_jebakan_utbk.map((trap, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 sm:gap-3 max-w-full">
+                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-amber-300 dark:bg-amber-900/80 text-amber-950 dark:text-amber-100 mt-1 shrink-0 shadow-2xs">
+                          0{idx + 1}
                         </span>
-                        {q.level && (
-                          <span className="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold v3-chip-amber v3-border-netral">
-                            {q.level}
-                          </span>
-                        )}
-                        <span className="rounded px-1.5 py-0.5 font-mono text-[10px] v3-muted border v3-border">
-                          {q.tipe}
+                        <div className="text-slate-900 dark:text-slate-100 leading-[1.85] flex-1 min-w-0 max-w-full">
+                          {renderInlineMarkdown(trap)}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </section>
+
+            {/* PEMBATAS ZONA 1 -> ZONA 2 */}
+            <div className="relative flex items-center justify-center my-8 select-none">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <div className="absolute px-3.5 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border shadow-2xs bg-[#F8FAFC] dark:bg-[#0D1426] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800">
+                Zona 2 • Variasi Pola Soal
+              </div>
+            </div>
+
+            {/* =================================================================
+                ZONA 2: VARIASI POLA SOAL (BAGIAN 1: 1–5 | BAGIAN 2: 6–10)
+                ================================================================= */}
+            {variasiList.length > 0 && (
+              <section aria-labelledby="zona2-title" className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-0.5 sm:px-0">
+                  <div>
+                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Zona 2 • Bedah Pola Soal
+                    </span>
+                    <h2
+                      id="zona2-title"
+                      className="text-[17px] sm:text-xl font-extrabold text-[#1E293B] dark:text-white mt-0.5"
+                    >
+                      Eksplorasi {variasiList.length} Variasi Pola Soal
+                    </h2>
+                  </div>
+                  <span className="inline-flex items-center self-start sm:self-auto font-mono text-xs font-semibold px-3 py-1 rounded-full border bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300/60 dark:border-slate-700">
+                    {readTabs.size}/{variasiList.length} Variasi Dibaca
+                  </span>
+                </div>
+
+                {/* Pemisahan Tegas Bagian 1 (Umum 1–5) & Bagian 2 (Sangat Sulit & Tricky 6–10) */}
+                <div className="rounded-2xl border p-3 sm:p-4 space-y-3.5 bg-slate-100/90 dark:bg-[#0B1222] border-slate-200/90 dark:border-slate-800">
+                  {bagian1Items.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 px-0.5">
+                        <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-sky-800 dark:text-sky-300">
+                          Bagian 1 — Variasi Umum UTBK (1–5)
                         </span>
                       </div>
+                      <div
+                        role="tablist"
+                        aria-label="Bagian 1 Variasi Umum UTBK"
+                        className="flex flex-wrap items-center gap-1.5"
+                      >
+                        {bagian1Items.map(({ item, idx }) => {
+                          const isActive = activeVariasiIndex === idx;
+                          const isRead = readTabs.has(idx);
+                          return (
+                            <button
+                              key={item.nomor_variasi || idx}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              onClick={() => handleSelectTab(idx)}
+                              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                                isActive
+                                  ? 'bg-sky-600 text-white border-sky-600 shadow-xs font-extrabold'
+                                  : 'bg-white dark:bg-slate-800/75 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-sky-400'
+                              }`}
+                            >
+                              {isRead && (
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                    isActive ? 'bg-white' : 'bg-[#10B981]'
+                                  }`}
+                                />
+                              )}
+                              <span>V{item.nomor_variasi}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-                      {isSubmitted && q.variasi_teruji && (
-                        <span className="rounded px-2 py-0.5 text-[10px] font-semibold v3-chip-blue v3-border-netral">
-                          Menguji: {q.variasi_teruji}
+                  {bagian2Items.length > 0 && (
+                    <div className="space-y-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
+                      <div className="flex items-center justify-between gap-2 px-0.5">
+                        <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-rose-700 dark:text-rose-300">
+                          Bagian 2 — Variasi Sangat Sulit &amp; Tricky (6–10)
                         </span>
+                      </div>
+                      <div
+                        role="tablist"
+                        aria-label="Bagian 2 Variasi Sangat Sulit dan Tricky"
+                        className="flex flex-wrap items-center gap-1.5"
+                      >
+                        {bagian2Items.map(({ item, idx }) => {
+                          const isActive = activeVariasiIndex === idx;
+                          const isRead = readTabs.has(idx);
+                          return (
+                            <button
+                              key={item.nomor_variasi || idx}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              onClick={() => handleSelectTab(idx)}
+                              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                                isActive
+                                  ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-extrabold'
+                                  : 'bg-white dark:bg-slate-800/75 border-rose-200/80 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 hover:border-rose-400'
+                              }`}
+                            >
+                              {isRead && (
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                    isActive ? 'bg-white' : 'bg-[#10B981]'
+                                  }`}
+                                />
+                              )}
+                              <span>V{item.nomor_variasi}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Kartu Variasi Aktif */}
+                {activeVariasi && (
+                  <div
+                    className={`rounded-2xl border border-t-2 shadow-xs overflow-x-clip max-w-full bg-white dark:bg-[#0F172A] border-slate-200/90 dark:border-slate-800 ${
+                      isActiveTricky ? 'border-t-rose-500' : 'border-t-sky-500/80'
+                    }`}
+                  >
+                    <div role="tabpanel" className="p-3.5 sm:p-6 space-y-5 max-w-full overflow-x-clip">
+                      <div className="space-y-2 border-b pb-4 border-slate-200/90 dark:border-slate-800">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`font-mono text-xs font-extrabold px-2.5 py-1 rounded border ${
+                              isActiveTricky
+                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border-rose-300/80 dark:border-rose-800'
+                                : 'bg-sky-100 dark:bg-sky-900/50 text-sky-900 dark:text-sky-200 border-sky-300/80 dark:border-sky-800/50'
+                            }`}
+                          >
+                            Variasi {activeVariasi.nomor_variasi || activeVariasiIndex + 1}
+                          </span>
+                          {activeVariasi.kategori_variasi && (
+                            <span
+                              className={`font-mono text-[11px] px-2.5 py-1 rounded font-bold border ${
+                                isActiveTricky
+                                  ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800'
+                                  : 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-200 dark:border-blue-900/60'
+                              }`}
+                            >
+                              {activeVariasi.kategori_variasi}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-[17px] sm:text-lg font-extrabold text-slate-950 dark:text-white leading-snug">
+                          {renderInlineMarkdown(activeVariasi.nama_variasi)}
+                        </h3>
+                      </div>
+
+                      {activeVariasi.stimulus_mini && (
+                        <blockquote className="p-3.5 sm:p-4 rounded-xl border border-l-4 text-[15px] sm:text-[15.5px] leading-[1.85] max-w-full bg-slate-50 dark:bg-[#141E36] border-slate-200/80 dark:border-slate-800 border-l-slate-400 dark:border-l-slate-600/70 text-[#1E293B] dark:text-slate-200">
+                          {renderMarkdown(activeVariasi.stimulus_mini)}
+                        </blockquote>
+                      )}
+
+                      {activeVariasi.bedah_pola_markdown && (
+                        <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/90 max-w-full">
+                          <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Bedah Pola &amp; Pembahasan
+                          </h4>
+                          <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-800 dark:text-slate-200 max-w-full">
+                            {renderMarkdown(activeVariasi.bedah_pola_markdown)}
+                          </div>
+                        </div>
+                      )}
+
+                      {activeVariasi.kunci_pembeda && (
+                        <div className="rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/20 border border-[#10B981]/45 dark:border-emerald-900/45 border-l-4 border-l-[#10B981] dark:border-l-emerald-700/60 p-3.5 sm:p-4 text-[15px] sm:text-[15.5px] leading-[1.85] text-emerald-950 dark:text-emerald-100 space-y-1.5 max-w-full overflow-x-clip">
+                          <div className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
+                            <Sparkles className="w-4 h-4 text-[#10B981] shrink-0" />
+                            <span>Kunci Pembeda &amp; Jebakan:</span>
+                          </div>
+                          <div className="max-w-full leading-[1.85]">
+                            {renderMarkdown(activeVariasi.kunci_pembeda)}
+                          </div>
+                        </div>
                       )}
                     </div>
 
-                    {/* Neutral 1-line Test-First input mechanics reminder */}
-                    {showTestFirstHint && (
-                      <p className="no-print rounded-lg border v3-border v3-surface-alt px-2.5 py-1.5 text-[11px] v3-muted">
-                        Cara jawab ({q.tipe}): {INPUT_MECHANICS_HINTS[q.tipe]}
-                      </p>
-                    )}
-
-                    {q.stimulus_markdown && (
-                      <div className="rounded-lg border v3-border v3-surface-alt p-3">
-                        <V3Markdown content={q.stimulus_markdown} />
-                      </div>
-                    )}
-
-                    <V3Markdown content={q.pertanyaan_markdown} />
-                    <V3VisualWrap visual={q.visual} />
-
-                    {/* Input Renderers */}
-                    {(q.tipe === 'PG_5' || q.tipe === 'SKALA_KEPASTIAN_5') && (
-                      <div className="space-y-2">
-                        {(q.opsi || []).map((opt) => {
-                          const selected = userAnswer === opt.key;
-                          const isKey = String(q.kunci).trim() === opt.key;
-                          let cls = 'border v3-border v3-surface-alt';
-                          if (isSubmitted) {
-                            if (isKey) cls = 'v3-chip-green v3-border-benar';
-                            else if (selected) cls = 'v3-chip-red v3-border-salah';
-                          } else if (selected) {
-                            cls = 'v3-chip-blue v3-border-netral';
-                          }
-
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              disabled={isSubmitted}
-                              onClick={() =>
-                                setAnswers((prev) => ({ ...prev, [qKey]: opt.key }))
-                              }
-                              className={`w-full min-h-[44px] rounded-lg px-3 py-2 text-left text-sm flex items-start gap-2.5 transition-colors cursor-pointer disabled:cursor-default ${cls}`}
-                            >
-                              <span className="font-mono font-bold shrink-0">{opt.key}.</span>
-                              <span className="flex-1">{renderAccessibleTokens(opt.label)}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {q.tipe === 'ISIAN_SINGKAT' && (
-                      <div className="space-y-2">
-                        {q.instruksi_input && (
-                          <p className="text-xs v3-muted">{q.instruksi_input}</p>
-                        )}
-                        <input
-                          type="text"
-                          value={userAnswer}
-                          disabled={isSubmitted}
-                          onChange={(e) => {
-                            setAnswers((prev) => ({ ...prev, [qKey]: e.target.value }));
-                            if (err) {
-                              setInputErrors((prev) => {
-                                const next = { ...prev };
-                                delete next[qKey];
-                                return next;
-                              });
-                            }
-                          }}
-                          placeholder={
-                            q.placeholder ||
-                            (q.input_mode === 'sentence_num'
-                              ? 'Contoh: 3 atau Kalimat 3'
-                              : 'Ketik jawaban Anda...')
-                          }
-                          aria-label={`Jawaban isian singkat soal ${q.nomor || qIdx + 1}`}
-                          className="w-full min-h-[44px] rounded-lg border v3-border v3-surface-alt px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
-                        />
-                        {err && (
-                          <p className="text-xs font-medium" style={{ color: 'var(--v3-red)' }}>
-                            {err}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {q.tipe === 'MATRIKS_LBE_4' && (
-                      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Matriks LBE 2x2">
-                        {(
-                          q.opsi ||
-                          (q.matrix_labels || ['A', 'B', 'C', 'D']).map((lbl, i) => ({
-                            key: String(i + 1),
-                            label: lbl,
-                          }))
-                        ).map((opt) => {
-                          const selected = userAnswer === opt.key;
-                          const isKey = String(q.kunci).trim() === opt.key;
-                          let cls = 'border v3-border v3-surface-alt';
-                          if (isSubmitted) {
-                            if (isKey) cls = 'v3-chip-green v3-border-benar';
-                            else if (selected) cls = 'v3-chip-red v3-border-salah';
-                          } else if (selected) {
-                            cls = 'v3-chip-blue v3-border-netral';
-                          }
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              disabled={isSubmitted}
-                              onClick={() =>
-                                setAnswers((prev) => ({ ...prev, [qKey]: opt.key }))
-                              }
-                              className={`min-h-[44px] rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold text-center transition-colors cursor-pointer disabled:cursor-default ${cls}`}
-                            >
-                              {renderAccessibleTokens(opt.label)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Confidence Selector (Yakin / Ragu) BEFORE revealing key */}
-                    {!isSubmitted && (
-                      <div className="no-print flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex items-center gap-1.5" role="group" aria-label="Tingkat keyakinan">
-                          <span className="text-xs v3-muted mr-1">Keyakinan:</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setConfidence((prev) => ({ ...prev, [qKey]: 'yakin' }))
-                            }
-                            className={`min-h-[38px] rounded-lg px-3 text-xs font-bold border cursor-pointer ${
-                              userConfidence === 'yakin'
-                                ? 'v3-chip-green'
-                                : 'v3-border v3-muted'
-                            }`}
-                          >
-                            Yakin
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setConfidence((prev) => ({ ...prev, [qKey]: 'ragu' }))
-                            }
-                            className={`min-h-[38px] rounded-lg px-3 text-xs font-bold border cursor-pointer ${
-                              userConfidence === 'ragu'
-                                ? 'v3-chip-amber'
-                                : 'v3-border v3-muted'
-                            }`}
-                          >
-                            Ragu
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSubmitQuestion(q, qKey)}
-                          className="min-h-[40px] rounded-lg px-4 text-xs font-bold v3-chip-blue cursor-pointer"
-                        >
-                          Buka Kunci &amp; Pembahasan
-                        </button>
-                      </div>
-                    )}
-
-                    {err && q.tipe !== 'ISIAN_SINGKAT' && (
-                      <p className="text-xs font-medium" style={{ color: 'var(--v3-red)' }}>
-                        {err}
-                      </p>
-                    )}
-
-                    {/* Post-submit Feedback & Pembahasan */}
-                    {isSubmitted && (
-                      <div
-                        className={`rounded-lg p-3 space-y-2 ${
-                          isCorrect ? 'v3-border-benar border' : 'v3-border-salah border'
-                        }`}
+                    {/* Footer Navigasi Antar-Variasi */}
+                    <div className="border-t px-3.5 sm:px-6 py-4 flex items-center justify-between gap-3 bg-slate-50/90 dark:bg-[#0B1222] border-slate-200/80 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectTab(Math.max(0, activeVariasiIndex - 1))}
+                        disabled={activeVariasiIndex === 0}
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 text-sm font-bold">
-                            {isCorrect ? (
-                              <>
-                                <CheckCircle2
-                                  className="h-4 w-4"
-                                  style={{ color: 'var(--v3-green)' }}
-                                  aria-hidden="true"
-                                />
-                                <span style={{ color: 'var(--v3-green)' }}>Benar</span>
-                              </>
-                            ) : (
-                              <>
-                                <XCircle
-                                  className="h-4 w-4"
-                                  style={{ color: 'var(--v3-red)' }}
-                                  aria-hidden="true"
-                                />
-                                <span style={{ color: 'var(--v3-red)' }}>
-                                  Kurang Tepat (Kunci: {q.kunci})
-                                </span>
-                              </>
-                            )}
-                            {userConfidence && (
-                              <span className="font-mono text-[11px] v3-muted">
-                                · {userConfidence === 'yakin' ? 'Yakin' : 'Ragu'}
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Sebelumnya</span>
+                      </button>
+
+                      <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                        {activeVariasiIndex + 1} / {variasiList.length}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectTab(Math.min(variasiList.length - 1, activeVariasiIndex + 1))
+                        }
+                        disabled={activeVariasiIndex === variasiList.length - 1}
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 dark:hover:bg-slate-600"
+                      >
+                        <span>Berikutnya</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* BLOK RINGKASAN KONTRAS CEPAT */}
+                {material.ringkasan_kontras_cepat_markdown && (
+                  <div className="rounded-2xl border border-l-4 p-3.5 sm:p-6 space-y-3 max-w-full overflow-x-clip shadow-xs bg-indigo-50/75 dark:bg-indigo-950/25 border-indigo-200/80 dark:border-indigo-900/50 border-l-indigo-600 dark:border-l-indigo-500">
+                    <div className="flex items-center gap-2">
+                      <Zap className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <h3 className="text-[16px] sm:text-[17px] font-extrabold text-indigo-950 dark:text-indigo-100">
+                        Ringkasan Kontras Cepat
+                      </h3>
+                    </div>
+                    <div className="max-w-full overflow-x-auto text-[14.5px] sm:text-[15.5px] leading-[1.8] text-slate-900 dark:text-slate-100">
+                      {renderMarkdown(material.ringkasan_kontras_cepat_markdown)}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* PEMBATAS ZONA 2 -> ZONA 3 */}
+            <div className="relative flex items-center justify-center my-8 select-none">
+              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
+              <div className="absolute px-3.5 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border shadow-2xs bg-[#F8FAFC] dark:bg-[#0D1426] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800">
+                Zona 3 • Uji Pemahaman
+              </div>
+            </div>
+
+            {/* =================================================================
+                ZONA 3: UJI PEMAHAMAN (3 SOAL SULIT, 5 OPSI A–E)
+                ================================================================= */}
+            {soalList.length > 0 && (
+              <section aria-labelledby="zona3-title" className="space-y-6">
+                <div className="px-0.5 sm:px-0">
+                  <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Zona 3 • Active Recall
+                  </span>
+                  <h2
+                    id="zona3-title"
+                    className="text-[17px] sm:text-xl font-extrabold text-[#1E293B] dark:text-white mt-0.5"
+                  >
+                    Uji Pemahaman ({soalList.length} Soal Sulit — 5 Opsi UTBK)
+                  </h2>
+                </div>
+
+                <div className="space-y-5 sm:space-y-6">
+                  {soalList.map((soal) => {
+                    const nomor = soal.nomor_soal;
+                    const selectedAnswer = userAnswers[nomor];
+                    const isAnswered = Boolean(selectedAnswer);
+                    const isOpen = openPembahasan[nomor] ?? false;
+                    const isCorrect =
+                      isAnswered &&
+                      selectedAnswer.trim().toUpperCase() ===
+                        soal.kunci_jawaban.trim().toUpperCase();
+
+                    return (
+                      <div
+                        key={nomor}
+                        className="rounded-2xl border p-3.5 sm:p-6 shadow-xs space-y-4 sm:space-y-5 max-w-full overflow-x-clip bg-white dark:bg-[#0F172A] border-slate-200/90 dark:border-slate-800"
+                      >
+                        <div className="flex items-center justify-between gap-2 border-b pb-3 border-slate-200/80 dark:border-slate-800">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded border bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700">
+                              Soal {nomor}
+                            </span>
+                            {soal.tipe_soal_utbk && (
+                              <span className="font-mono text-xs px-2 py-0.5 rounded font-bold border bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-200 dark:border-blue-800">
+                                {soal.tipe_soal_utbk}
                               </span>
                             )}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSubmitted((prev) => ({ ...prev, [qKey]: false }));
-                              setAnswers((prev) => {
-                                const next = { ...prev };
-                                delete next[qKey];
-                                return next;
-                              });
-                            }}
-                            className="no-print inline-flex items-center gap-1 text-xs font-semibold v3-muted hover:opacity-80 cursor-pointer"
-                          >
-                            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                            Ulangi
-                          </button>
+                          {isAnswered && (
+                            <span
+                              className={`inline-flex items-center gap-1 font-mono text-xs font-bold px-2.5 py-1 rounded-full ${
+                                isCorrect
+                                  ? 'bg-emerald-100 dark:bg-emerald-950/85 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50'
+                                  : 'bg-amber-100 dark:bg-amber-950/85 text-amber-800 dark:text-amber-200 border border-amber-400/50'
+                              }`}
+                            >
+                              {isCorrect ? '✓ Tepat' : '💡 Analisis'}
+                            </span>
+                          )}
                         </div>
 
-                        <V3Markdown content={q.pembahasan_markdown} />
+                        <div className="text-[15.5px] sm:text-[16px] leading-[1.85] text-slate-800 dark:text-slate-100 max-w-full">
+                          {renderMarkdown(soal.pertanyaan_markdown)}
+                        </div>
+
+                        <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                          {soal.opsi_jawaban.map((opsiText, optIdx) => {
+                            const keyMatch = opsiText.match(/^([A-Ea-e])\.\s*(.*)/);
+                            const optionKey = keyMatch
+                              ? keyMatch[1].toUpperCase()
+                              : String.fromCharCode(65 + optIdx);
+                            const cleanText = keyMatch ? keyMatch[2] : opsiText;
+
+                            const isSelected = selectedAnswer === optionKey;
+                            const isThisKeyCorrect =
+                              optionKey === soal.kunci_jawaban.trim().toUpperCase();
+
+                            let optClass =
+                              'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-400 dark:hover:border-slate-500 text-slate-800 dark:text-slate-200';
+                            let badgeClass =
+                              'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300';
+
+                            if (isSelected) {
+                              if (isThisKeyCorrect) {
+                                optClass =
+                                  'border-2 border-[#10B981] bg-[#ECFDF5] dark:bg-emerald-950/80 text-emerald-950 dark:text-emerald-100 shadow-2xs';
+                                badgeClass = 'bg-[#10B981] text-white';
+                              } else {
+                                optClass =
+                                  'border-2 border-rose-400 dark:border-rose-600 bg-rose-50 dark:bg-rose-950/60 text-rose-950 dark:text-rose-100 shadow-2xs';
+                                badgeClass = 'bg-rose-500 text-white';
+                              }
+                            } else if (selectedAnswer && isThisKeyCorrect) {
+                              optClass =
+                                'border-2 border-emerald-400/80 bg-emerald-50/50 dark:bg-emerald-950/45 text-emerald-950 dark:text-emerald-100';
+                              badgeClass = 'bg-[#10B981] text-white';
+                            }
+
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                onClick={() => handleSelectQuizAnswer(nomor, optionKey)}
+                                className={`w-full text-left p-3 sm:p-3.5 rounded-xl transition-all cursor-pointer flex items-start gap-2.5 sm:gap-3 ${optClass}`}
+                              >
+                                <span
+                                  className={`w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 ${badgeClass}`}
+                                >
+                                  {optionKey}
+                                </span>
+                                <span className="text-[14.5px] sm:text-[15.5px] leading-relaxed flex-1 min-w-0 break-words">
+                                  {renderInlineMarkdown(cleanText)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {soal.bedah_cepat_markdown && (
+                          <div className="pt-2">
+                            <button
+                              type="button"
+                              onClick={() => togglePembahasan(nomor)}
+                              className="flex items-center justify-between w-full p-3.5 rounded-xl border text-sm font-bold transition cursor-pointer bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                            >
+                              <span className="flex items-center gap-2">
+                                <Lightbulb className="w-4 h-4 text-amber-500" />
+                                <span>Pembahasan &amp; Analisis Pengecoh</span>
+                              </span>
+                              {isOpen ? (
+                                <ChevronUp className="w-4 h-4 text-slate-500" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-slate-500" />
+                              )}
+                            </button>
+
+                            {isOpen && (
+                              <div className="mt-2 p-3.5 sm:p-4 rounded-xl border text-[15px] sm:text-[15.5px] leading-[1.85] max-w-full overflow-x-clip bg-slate-50 dark:bg-slate-800/40 border-slate-200/90 dark:border-slate-700/80 text-slate-800 dark:text-slate-200">
+                                <div className="font-bold text-slate-900 dark:text-white mb-2">
+                                  Kunci Jawaban:{' '}
+                                  <span className="font-mono text-[#10B981]">
+                                    {soal.kunci_jawaban}
+                                  </span>
+                                </div>
+                                <div className="max-w-full leading-[1.85]">
+                                  {renderMarkdown(soal.bedah_cepat_markdown)}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </article>
-                );
-              })}
-            </section>
-          </>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* Footer kembali */}
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+              <Link
+                to="/preview-v3"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Kembali ke Daftar Preview</span>
+              </Link>
+            </div>
+          </article>
         )}
       </main>
     </div>

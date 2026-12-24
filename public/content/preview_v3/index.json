@@ -1,41 +1,28 @@
 {
-  "schema_version": "1.2.3",
-  "wave": "Gelombang 1",
+  "schema_version": "3-zona-preview",
+  "wave": "Sampel Layout Utama",
   "samples": [
     {
-      "slug": "pu-proposisi-syarat",
-      "title": "Proposisi Syarat & Ekuivalensi Logis",
+      "kode": "pu-02-01",
+      "slug": "pu-02-01",
+      "judul": "Logika Proposisi & Struktur Kalimat Syarat",
+      "title": "Logika Proposisi & Struktur Kalimat Syarat",
       "subtes": "PU",
-      "format": "1A",
-      "description": "Format dasar 1A: pemantik cepat, inti kerja, variasi dengan completion step, PG_5 & SKALA_KEPASTIAN_5."
+      "bab": "Penalaran Deduktif",
+      "jumlah_variasi": 10,
+      "jumlah_soal": 3,
+      "description": "Pola dasar kalimat syarat (dan, atau, jika–maka, hanya jika, kecuali, biimplikasi), 10 variasi soal (5 umum + 5 tricky), dan 3 soal sulit 5 opsi."
     },
     {
-      "slug": "pbm-kata-baku",
-      "title": "Kata Baku & Efektivitas Ejaan",
-      "subtes": "PBM",
-      "format": "1B",
-      "description": "Sub-format 1B: tab Prioritas (stacked diff) & tab Semua (akordion gugus) di layar HP 360px."
-    },
-    {
-      "slug": "pk-bangun-ruang",
-      "title": "Geometri Bangun Ruang & Jarak Titik",
-      "subtes": "PK",
-      "format": "2A",
-      "description": "Format 2A kuantitatif: visual SVG/diagram, KaTeX display scroll horizontal, isian singkat."
-    },
-    {
-      "slug": "lbe-multi-text",
-      "title": "Multi-Text Inference & Attitude",
-      "subtes": "LBE",
-      "format": "4A",
-      "description": "Sub-format 4A: X-Ray Passage (Bukti / Transisi & Nada / Parafrasa) & MATRIKS_LBE_4."
-    },
-    {
-      "slug": "bridge-quant-00",
-      "title": "Jembatan Kuantitatif Tahap 0",
-      "subtes": "Tahap 0",
-      "format": "2A",
-      "description": "Format 2A fondasi hitung & aljabar cepat sebelum masuk PK/PM."
+      "kode": "pu-02-02",
+      "slug": "pu-02-02",
+      "judul": "Ekuivalensi & Negasi Pernyataan",
+      "title": "Ekuivalensi & Negasi Pernyataan",
+      "subtes": "PU",
+      "bab": "Penalaran Deduktif",
+      "jumlah_variasi": 10,
+      "jumlah_soal": 3,
+      "description": "Kontraposisi, implikasi ke atau, negasi implikasi, Hukum De Morgan, batas angka presisi, 10 variasi (5 umum + 5 tricky), dan 3 soal sulit 5 opsi."
     }
   ]
 }

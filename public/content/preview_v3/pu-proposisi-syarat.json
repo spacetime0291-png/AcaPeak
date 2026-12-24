@@ -1,31 +1,30 @@
 {
   "schema_version": "1.2.3",
   "slug": "pu-proposisi-syarat",
-  "title": "Proposisi Bersyarat & Uji Pelanggaran Aturan",
+  "title": "Logika Proposisi & Syarat Cukup–Perlu",
   "subtes": "PU",
   "format": "1A",
   "estimasi_menit": 12,
   "jangan_tertukar": [
-    "pu-ekuivalensi-negasi"
+    "pu-ekuivalensi-negasi",
+    "pu-penarikan-simpulan"
   ],
   "langkah_1_pemantik": {
-    "pertanyaan": "Bima berjanji kepada temannya: jika nilai tryout Bima minimal 80, Bima mentraktir bakso. Dari empat kejadian berikut, kejadian manakah yang membuktikan Bima melanggar janjinya?",
+    "pertanyaan": "Kedai kopi memasang papan aturan: \"Pelanggan memperoleh satu gelas kopi gratis hanya jika membawa sepuluh stempel.\" Dito datang membawa sepuluh stempel pada kartu sakunya. Pernyataan manakah yang tepat tentang hak kopi gratis Dito?",
     "opsi": [
-      "Nilai Bima 75, lalu Bima tetap mentraktir bakso",
-      "Nilai Bima 75, lalu Bima tidak mentraktir bakso",
-      "Nilai Bima 85, lalu Bima tidak mentraktir bakso",
-      "Nilai Bima 85, lalu Bima langsung mentraktir bakso"
+      "Dito pasti langsung memperoleh kopi gratis.",
+      "Dito belum tentu memperoleh kopi gratis.",
+      "Kartu stempel Dito otomatis dinyatakan hangus.",
+      "Aturan kedai kopi pasti telah dilanggar."
     ],
-    "jawaban_benar_index": 2,
-    "penjelasan_kilat": "Janji hanya mengikat Bima ketika nilai minimal 80 sudah tercapai, sehingga nilai 85 tanpa traktir bakso langsung melanggar janji. Intuisi sering salah menuduh nilai 75 yang tetap ditraktir sebagai pelanggaran, padahal janji tidak melarang Bima berbaik hati di luar syarat. Cara uji paling aman untuk setiap pernyataan bersyarat adalah menanyakan satu hal: apakah janji tersebut dilanggar?"
+    "jawaban_benar_index": 1,
+    "penjelasan_kilat": "Frasa *hanya jika* menempatkan sepuluh stempel sebagai syarat perlu, bukan syarat cukup. Dito tetap bisa ditolak apabila ada syarat tambahan lain seperti batas jam promo yang tidak tercantum. Kopi gratis hanya dipastikan gagal diberikan saat jumlah stempel kurang dari sepuluh."
   },
   "langkah_2_inti": {
-    "judul": "Inti Kerja & Uji Pelanggaran",
-    "ringkasan_markdown": "Pernyataan bersyarat bekerja persis seperti janji **nilai → traktir**: jika nilai mencapai minimal 80, maka wajib mentraktir bakso. Pengujian setiap kasus memakai satu pertanyaan utama: **apakah janji/aturan dilanggar?**\n\n| Syarat Nilai | Akibat Traktir | Apakah Janji Dilanggar? | Status |\n|---|---|---|---|\n| Terpenuhi | Terjadi | Tidak | Sah |\n| Terpenuhi | Tidak terjadi | **Ya** | **Melanggar** |\n| Tidak terpenuhi | Terjadi | Tidak | Sah dan bebas |\n| Tidak terpenuhi | Tidak terjadi | Tidak | Sah dan bebas |\n\nHanya baris kedua yang merusak janji. Fokus modul ini hanya menguji simpulan saat janji dianggap benar, bukan mengubah bentuk kalimat menjadi ekuivalensi atau negasi penuh.\n\nKetika syarat tidak terpenuhi atau traktir sudah terlanjur terjadi, dua kemungkinan tetap sama-sama sah tanpa melanggar janji. Dalam soal kepastian, kondisi dua arah yang sama-sama sah itu bernilai **Tidak dapat ditentukan**, bukan condong ke mungkin benar atau mungkin salah.",
+    "judul": "Peta Konsep & Aturan Inti",
+    "ringkasan_markdown": "Modul ini memetakan evaluasi kebenaran gabungan fakta, arah syarat satu sisi, serta syarat dua arah. Gunakan penanda **[✓]** untuk nilai **Benar** dan **[X]** untuk nilai **Salah** saat membaca tabel.\n\n| Kata Kunci | Pola | Contoh | Status |\n|---|---|---|---|\n| **Dan** | P ∧ Q | Mesin hidup dan pintu rapat. | [✓] keduanya; [X] ada yang salah |\n| **Atau** inklusif | P ∨ Q | Tamu bawa KTP atau SIM. | [✓] satu/dua; [X] keduanya salah |\n| **P jika Q** | Q → P | Lampu nyala jika sakelar ditekan. | [X] Q benar, P salah |\n| **Jika P, maka Q** | P → Q | Jika hujan, halaman basah. | [X] P benar, Q salah |\n| **P hanya jika Q** | P → Q | Lift jalan hanya jika daya aktif. | [X] P benar, Q salah |\n| **P kecuali Q** | ~Q → P | Brankas kunci kecuali sandi masuk. | [X] Q salah, P salah |\n| Syarat majemuk | (A ∧ B) → (C ∨ D) | Jika panas dan kering, kipas atau alarm hidup. | [X] A, B benar; C, D salah |\n| **Jika dan hanya jika** | P ↔ Q | Bonus cair jika dan hanya jika kuota tercapai. | [✓] nilai sama; [X] berlawanan |",
     "radar_jebakan": [
-      "Menganggap syarat yang gagal otomatis membatalkan akibat, padahal nilai rendah tetap bebas mentraktir tanpa melanggar janji.",
-      "Membalik arah panah saat melihat akibat terjadi, padahal traktir dapat muncul karena alasan di luar nilai.",
-      "Mencampur uji pelanggaran dengan mengubah janji menjadi kalimat negasi penuh atau ekuivalensi bentuk lain."
+      "Aturan satu arah maupun majemuk hanya bernilai Salah saat syarat pemicu terpenuhi tetapi akibat wajibnya gagal; kondisi pemicu yang belum terjadi tidak melanggar aturan."
     ],
     "visual": null
   },
@@ -33,80 +32,80 @@
     {
       "nomor": 1,
       "kode": "V1",
-      "nama": "Kondisi Terpenuhi — Modus Ponens",
-      "stimulus": "Janji: jika nilai tryout Raka minimal 80, Raka mentraktir bakso. Fakta: nilai tryout Raka mencapai 86.",
+      "nama": "Evaluasi Kebenaran Gabungan Fakta (\"Dan\" vs \"Atau\" Inklusif)",
+      "stimulus": "Petugas stasiun memeriksa dua aturan kereta antarkota: (1) penumpang membawa tiket cetak dan KTP asli; (2) penumpang membayar lewat transfer atau dompet digital. Sari membawa tiket cetak tanpa KTP asli, lalu membayar memakai gabungan transfer dan dompet digital.",
       "langkah_analisis": [
-        "Nilai 86 memenuhi syarat minimal 80.",
-        "Janji dianggap benar dan tidak boleh dilanggar.",
-        "Uji: jika tidak mentraktir, janji langsung dilanggar.",
-        "Traktir bakso wajib terjadi agar janji sah."
+        "Aturan 1: Benar ∧ Salah menghasilkan status Salah.",
+        "Aturan 2: Benar ∨ Benar tetap bernilai Benar.",
+        "Kata 'dan' gugur bila satu unsur saja salah.",
+        "Kata 'atau' inklusif tetap benar saat keduanya terpenuhi."
       ],
-      "bedah_markdown": "Saat syarat nilai terpenuhi, hanya ada satu jalan yang menjaga janji tetap benar, yaitu akibat wajib terjadi. Menolak mentraktir pada nilai 86 membuat janji langsung gugur dan melanggar aturan awal.",
-      "batas_gagal": "Pola ini gugur apabila janji mengandung kata pengecualian seperti \"kecuali bila kantin tutup\" atau status janji sejak awal tidak dijamin benar.",
+      "bedah_markdown": "Gabungan **dan** bernilai Benar hanya jika seluruh unsur bernilai Benar. Gabungan **atau** inklusif bernilai Benar saat salah satu unsur Benar ataupun keduanya Benar.\n\n**Pasangan Minimal:**\n- Penumpang membawa tiket cetak **dan** KTP asli → **Salah** jika hanya membawa tiket cetak.\n- Penumpang membawa tiket cetak **atau** KTP asli → **Benar** jika hanya membawa tiket cetak.\n\n**Contoh Penyangkal:** Klaim bahwa kata *atau* gugur saat kedua metode dipakai terpatahkan karena aturan pembayaran tetap Benar ketika Sari menggabungkan transfer dan dompet digital.",
+      "batas_gagal": "Tidak berlaku bila teks secara tegas menyebut pilihan eksklusif seperti 'salah satu saja'.",
       "completion_step": {
-        "prompt": "Nilai Raka 86 pada syarat minimal 80. Apakah janji dilanggar bila Raka tidak mentraktir, sehingga simpulan akhirnya adalah ...?",
-        "jawaban_kunci": "Janji dilanggar; jadi Raka wajib mentraktir bakso.",
-        "catatan": "Syarat terpenuhi selalu menuntut akibat wajib terjadi."
+        "prompt": "Aturan perpustakaan kota: (1) peminjaman 2 buku mensyaratkan tunggakan Rp0 dan kartu anggota aktif; (2) pengembalian pukul 08.00–17.00 dapat memakai loket mandiri atau kotak luar. Pada pukul 14.00, Raka memiliki tunggakan Rp0 tanpa membawa kartu anggota, serta mengembalikan masing-masing 1 buku lewat loket mandiri dan kotak luar. Tentukan status aturan (1) dan aturan (2) bagi Raka.",
+        "jawaban_kunci": "Aturan (1) Salah; aturan (2) Benar.",
+        "catatan": "Tanpa kartu menggugurkan 'dan'; dua saluran memenuhi 'atau'."
       },
       "visual": null
     },
     {
       "nomor": 2,
       "kode": "V2",
-      "nama": "Akibat Tidak Terjadi — Modus Tollens",
-      "stimulus": "Janji: jika nilai tryout Dini minimal 80, Dini mentraktir bakso. Fakta: Dini tidak mentraktir bakso.",
+      "nama": "Syarat Cukup (Jika P, maka Q) vs Syarat Perlu (P hanya jika Q, kecuali) dalam Teks Aturan",
+      "stimulus": "Aturan laboratorium kimia memuat tiga ketentuan: (1) jika cairan dipanaskan, kipas pembuangan aktif; (2) asisten boleh membuka lemari asam hanya jika memakai kacamata pelindung; (3) ruang reagen dikunci, kecuali teknisi membawa kunci induk. Fakta menunjukkan kipas pembuangan aktif saat cairan dingin, dan asisten sudah memakai kacamata pelindung.",
       "langkah_analisis": [
-        "Fakta menunjukkan akibat traktir tidak terjadi.",
-        "Andai nilai minimal 80, janji pasti dilanggar.",
-        "Janji wajib benar sehingga pengandaian itu gugur.",
-        "Nilai tryout Dini pasti kurang dari 80."
+        "Pola 'jika P, maka Q' menetapkan P syarat cukup.",
+        "Pola 'P hanya jika Q' berarah P → Q.",
+        "Pola 'P kecuali Q' berarti tanpa Q, pasti P.",
+        "Syarat perlu terpenuhi belum menjamin kejadian utama berlaku."
       ],
-      "bedah_markdown": "Gunakan uji balik: anggap saja nilai Dini memenuhi syarat 80 ke atas. Karena ia tidak mentraktir bakso, pengandaian itu membuat janji dilanggar. Supaya janji tetap sah, nilai Dini wajib gagal mencapai 80.",
-      "batas_gagal": "Pola ini tidak berlaku apabila traktir baru akan dilakukan nanti, sebab akibat belum dapat dipastikan gagal terjadi.",
+      "bedah_markdown": "Pada pola `P → Q`, **P** merupakan syarat cukup bagi **Q**, sedangkan **Q** merupakan syarat perlu bagi **P**. Kalimat `P jika Q` berarah `Q → P`, sedangkan `P hanya jika Q` berarah `P → Q`.\n\n**Pasangan Minimal:**\n- Asisten membuka lemari asam **jika** memakai kacamata → Memakai kacamata langsung cukup.\n- Asisten membuka lemari asam **hanya jika** memakai kacamata → Memakai kacamata belum cukup.\n\n**Contoh Penyangkal:** Anggapan bahwa kacamata pelindung otomatis memberi izin membuka lemari asam terpatahkan oleh asisten baru yang sudah berkacamata tetapi belum menyelesaikan pelatihan keselamatan.",
+      "batas_gagal": "Arah satu sisi tidak boleh dibalik selama aturan belum memakai 'jika dan hanya jika'.",
       "completion_step": {
-        "prompt": "Dini tidak mentraktir bakso. Jika kita menganggap nilai Dini 85, apakah janji dilanggar, sehingga simpulan pasti tentang nilainya adalah ...?",
-        "jawaban_kunci": "Ya, janji dilanggar; nilai Dini pasti kurang dari 80.",
-        "catatan": "Akibat gagal mencegah syarat ikut terpenuhi."
+        "prompt": "Panitia lomba panjat tebing menetapkan: (1) peserta lolos ke babak final hanya jika berusia minimal 17 tahun; (2) pendaftaran dibatalkan kecuali berkas kesehatan masuk sebelum pukul 16.00. Dina berusia 19 tahun dan mengunggah berkas kesehatan pukul 15.30. Apakah Dina pasti lolos ke babak final?",
+        "jawaban_kunci": "Belum tentu lolos ke babak final.",
+        "catatan": "Usia minimal hanya syarat perlu, bukan penentu tunggal."
       },
       "visual": null
     },
     {
       "nomor": 3,
       "kode": "V3",
-      "nama": "Kondisi Tidak Terpenuhi — Jebakan Ingkar Syarat",
-      "stimulus": "Janji: jika nilai tryout Fajar minimal 80, Fajar mentraktir bakso. Fakta: nilai tryout Fajar adalah 72.",
+      "nama": "Kalimat Syarat Majemuk Verbal (Jika A dan B, maka C atau D)",
+      "stimulus": "Aturan gudang dingin pengiriman vaksin menetapkan: jika suhu ruang penyimpanan melebihi 8°C dan segel kotak rusak, petugas menahan paket atau memindahkannya ke ruang karantina. Pada pengiriman Jumat, suhu ruang tercatat 11°C dengan segel rusak, lalu paket ditahan sekaligus dipindahkan ke ruang karantina.",
       "langkah_analisis": [
-        "Nilai 72 tidak memenuhi syarat minimal 80.",
-        "Uji tidak traktir: apakah janji dilanggar? Tidak.",
-        "Uji tetap traktir: apakah janji dilanggar? Tidak.",
-        "Kedua pilihan sah sehingga simpulan tidak pasti."
+        "Uji pemicu gabungan A ∧ B terlebih dahulu.",
+        "Fakta 11°C dan segel rusak keduanya bernilai Benar.",
+        "Uji akibat majemuk C ∨ D secara inklusif.",
+        "Pemicu Benar serta akibat Benar menjaga aturan Benar."
       ],
-      "bedah_markdown": "Kesalahan umum adalah menyimpulkan Fajar pasti batal mentraktir. Janji hanya mengatur kewajiban saat nilai minimal 80, tidak melarang traktir saat nilai rendah.\n\n**Counterexample:** Fajar mendapat nilai 72 lalu tetap mentraktir bakso karena baru menerima uang saku, dan janjinya sama sekali tidak dilanggar.",
-      "batas_gagal": "Pola bebas ini berhenti berlaku apabila janji memakai syarat ganda \"hanya jika\" atau \"jika dan hanya jika\" yang mengunci kedua arah.",
+      "bedah_markdown": "Pada pola `(A ∧ B) → (C ∨ D)`, kedua syarat **A** dan **B** wajib terjadi bersamaan agar kewajiban **C atau D** aktif. Aturan bernilai Salah hanya bila **A** dan **B** keduanya Benar, sementara **C** dan **D** keduanya Salah.\n\n**Pasangan Minimal:**\n- Jika suhu melebihi 8°C **dan** segel rusak, paket ditahan atau dikarantina → **Benar** bila hanya suhu naik tanpa tindakan.\n- Jika suhu melebihi 8°C **atau** segel rusak, paket ditahan atau dikarantina → **Salah** bila hanya suhu naik tanpa tindakan.\n\n**Contoh Penyangkal:** Anggapan bahwa satu syarat cukup memicu kewajiban terpatahkan oleh kiriman bersuhu 10°C dengan segel utuh yang tetap dikirim tanpa ditahan maupun dikarantina.",
+      "batas_gagal": "Aturan tidak bernilai Salah bila syarat pemicu 'dan' baru terpenuhi sebagian.",
       "completion_step": {
-        "prompt": "Nilai Fajar 72 dan tidak memenuhi syarat 80. Karena dua pilihan akibat sama-sama tidak melanggar janji, status traktir bakso Fajar adalah ...",
-        "jawaban_kunci": "Tidak dapat ditentukan apakah Fajar mentraktir atau tidak.",
-        "catatan": "Syarat gagal membebaskan akibat dari ikatan janji."
+        "prompt": "Ketentuan klinik gigi: jika pasien datang terlambat lebih dari 15 menit dan belum konfirmasi melalui pesan, nomor antrean dibatalkan atau jadwal digeser ke sesi pukul 14.00. Bima tiba terlambat 20 menit, sudah mengirim konfirmasi pesan, sehingga nomor antreannya tetap berjalan pada sesi pagi. Apakah penerapan ketentuan klinik gigi tersebut Benar atau Salah?",
+        "jawaban_kunci": "Benar (tidak melanggar ketentuan).",
+        "catatan": "Pemicu 'dan' tidak lengkap karena Bima sudah mengonfirmasi."
       },
       "visual": null
     },
     {
       "nomor": 4,
       "kode": "V4",
-      "nama": "Akibat Terjadi — Jebakan Afirma Akibat",
-      "stimulus": "Janji: jika nilai tryout Sinta minimal 80, Sinta mentraktir bakso. Fakta: Sinta mentraktir bakso.",
+      "nama": "Syarat Dua Arah Verbal (Jika dan Hanya Jika) pada Kriteria Kelulusan",
+      "stimulus": "Panitia menetapkan bahwa peserta uji kompetensi perawat lulus jika dan hanya jika meraih nilai teori minimal 75 dan menuntaskan uji praktik. Nadia memperoleh nilai teori 82 dan menuntaskan uji praktik, tetapi panitia belum menetapkannya lulus.",
       "langkah_analisis": [
-        "Fakta menunjukkan akibat traktir sudah terjadi.",
-        "Uji nilai 85 dan traktir: janji tetap sah.",
-        "Uji nilai 70 dan traktir: janji tetap sah.",
-        "Nilai Sinta belum dapat dipastikan memenuhi syarat."
+        "Frasa 'jika dan hanya jika' membentuk hubungan ↔.",
+        "Syarat kanan terpenuhi: nilai 82 dan praktik tuntas.",
+        "Pada ↔, kanan Benar menuntut sisi kiri Benar.",
+        "Menahan kelulusan Nadia menjadikan penerapan aturan bernilai Salah."
       ],
-      "bedah_markdown": "Melihat traktir terjadi tidak cukup membuktikan syarat nilai sudah tercapai. Arah janji hanya berjalan dari nilai menuju traktir, bukan sebaliknya.\n\n**Counterexample:** Nilai tryout Sinta hanya 70, tetapi ia tetap mentraktir bakso untuk merayakan ulang tahunnya, sehingga janji awal tetap tidak dilanggar.",
-      "batas_gagal": "Arah balik baru sah apabila soal secara tegas menyatakan bahwa satu-satunya penyebab traktir hanyalah pencapaian nilai minimal 80.",
+      "bedah_markdown": "Pola `P ↔ Q` mensyaratkan **P** dan **Q** selalu memiliki nilai kebenaran sama persis. Kedua sisi saling menjadi syarat cukup sekaligus syarat perlu tanpa ada ketentuan tersembunyi di luar teks.\n\n**Pasangan Minimal:**\n- Peserta lulus **hanya jika** nilai teori minimal 75 → Nilai 82 belum menjamin kelulusan.\n- Peserta lulus **jika dan hanya jika** nilai teori minimal 75 → Nilai 82 otomatis menjamin kelulusan.\n\n**Contoh Penyangkal:** Klaim bahwa kelulusan Nadia boleh ditahan karena faktor administrasi terpatahkan sebab pola *jika dan hanya jika* tidak mengizinkan syarat tambahan di luar teks.",
+      "batas_gagal": "Jangan menyamakan dengan kalimat 'hanya jika' yang hanya mengunci satu arah.",
       "completion_step": {
-        "prompt": "Sinta terlihat mentraktir bakso. Karena nilai 85 maupun 70 sama-sama tidak melanggar janji, simpulan pasti tentang nilai tryout Sinta adalah ...",
-        "jawaban_kunci": "Tidak dapat ditentukan apakah nilai Sinta minimal 80.",
-        "catatan": "Akibat terjadi tidak membuktikan syarat sudah terpenuhi."
+        "prompt": "Aturan kelulusan magang akuntansi menyatakan: peserta lulus program jika dan hanya jika meraih skor audit minimal 80 dan menyerahkan laporan tanpa keterlambatan. Tomi tercatat lulus program meskipun terlambat menyerahkan laporan sebanyak 1 hari dengan skor audit 88. Bagaimana status penerapan aturan kelulusan pada kasus Tomi?",
+        "jawaban_kunci": "Salah (melanggar kriteria kelulusan).",
+        "catatan": "Status lulus bertentangan dengan laporan yang terlambat sehari."
       },
       "visual": null
     }
@@ -116,35 +115,35 @@
       "id": "q1",
       "nomor": 1,
       "tipe": "PG_5",
-      "level": "Mudah",
-      "variasi_teruji": "V1 — Kondisi Terpenuhi, Modus Ponens",
-      "stimulus_markdown": "Rendi berjanji kepada dua adiknya: jika nilai ujian matematikanya minimal 85, Rendi akan mentraktir mereka mi ayam. Setelah hasil ujian diumumkan, nilai matematika Rendi adalah 89.",
-      "pertanyaan_markdown": "Berdasarkan informasi tersebut, simpulan yang pasti benar adalah ...",
+      "level": "Sedang",
+      "variasi_teruji": "V3 — Kalimat Syarat Majemuk Verbal (Jika A dan B, maka C atau D)",
+      "stimulus_markdown": "Pedoman halte transit bus kota menetapkan: jika keterlambatan armada melebihi 15 menit dan kapasitas penumpang di halte mencapai penuh, pengawas wajib mengerahkan bus cadangan atau menggabungkan dua jadwal keberangkatan. Pada pagi ini, lima laporan masuk dari halte yang berbeda.",
+      "pertanyaan_markdown": "Berdasarkan pedoman tersebut, laporan halte manakah yang bernilai Salah karena melanggar aturan?",
       "opsi": [
         {
           "key": "A",
-          "label": "Rendi boleh memilih tidak mentraktir mi ayam"
+          "label": "Halte 1 terlambat 20 menit dan setengah terisi, tanpa bus cadangan maupun penggabungan jadwal."
         },
         {
           "key": "B",
-          "label": "Rendi wajib mentraktir kedua adiknya mi ayam"
+          "label": "Halte 2 terlambat 10 menit dan berstatus penuh, tanpa bus cadangan maupun penggabungan jadwal."
         },
         {
           "key": "C",
-          "label": "Rendi tidak memenuhi syarat nilai minimal itu"
+          "label": "Halte 3 terlambat 18 menit dan berstatus penuh, lalu bus cadangan dikirim sekaligus jadwal digabung."
         },
         {
           "key": "D",
-          "label": "Rendi hanya wajib mentraktir bila nilainya 85"
+          "label": "Halte 4 terlambat 17 menit dan berstatus penuh, tanpa bus cadangan maupun penggabungan jadwal."
         },
         {
           "key": "E",
-          "label": "Rendi cukup mentraktir satu adiknya mi ayam"
+          "label": "Halte 5 terlambat 16 menit dan berstatus penuh, lalu bus cadangan dikirim tanpa penggabungan jadwal."
         }
       ],
-      "kunci": "B",
-      "pembahasan_markdown": "Kunci **B** benar karena nilai 89 memenuhi syarat minimal 85. Untuk menjaga agar janji tidak dilanggar, Rendi wajib mentraktir kedua adiknya mi ayam.\n\n- **Opsi A** salah karena tidak mentraktir justru langsung melanggar janji awal.\n- **Opsi C** salah karena nilai 89 jelas melampaui batas minimal 85.\n- **Opsi D** salah karena syarat janji adalah minimal 85, bukan tepat 85.\n- **Opsi E** salah karena janji ditujukan kepada kedua adiknya, bukan satu.",
-      "bonus_opsional": "Cek kata \"minimal\" pada syarat nilai: angka yang lebih besar tetap memenuhi syarat dan mewajibkan akibat terjadi.",
+      "kunci": "D",
+      "pembahasan_markdown": "Kunci **D** benar karena keterlambatan 17 menit dan status penuh keduanya terjadi, sementara kedua tindakan wajib gagal dilakukan.\n\n- **Opsi A** salah karena halte setengah terisi sehingga syarat pemicu gabungan belum aktif.\n- **Opsi B** salah karena keterlambatan 10 menit belum melewati batas wajib 15 menit.\n- **Opsi C** salah karena kata *atau* inklusif tetap membolehkan kedua tindakan dilakukan sekaligus.\n- **Opsi E** salah karena satu tindakan saja sudah memenuhi kewajiban yang memakai kata *atau*.",
+      "bonus_opsional": "Cek dulu apakah seluruh syarat kiri terjadi; bila ya, cari opsi tanpa satu pun tindakan kanan.",
       "visual": null
     },
     {
@@ -152,9 +151,79 @@
       "nomor": 2,
       "tipe": "SKALA_KEPASTIAN_5",
       "level": "Sedang",
-      "variasi_teruji": "V2 — Akibat Tidak Terjadi, Modus Tollens",
-      "stimulus_markdown": "Dimas berjanji kepada temannya: jika nilai kuis statistiknya minimal 80, ia mentraktir temannya kopi susu di kantin pada hari pengumuman. Pada hari pengumuman nilai itu, Dimas sama sekali tidak mentraktir kopi susu di kantin.",
-      "pertanyaan_markdown": "Berdasarkan informasi tersebut, status pernyataan \"Nilai kuis statistik Dimas mencapai minimal 80\" adalah ...",
+      "variasi_teruji": "V1 — Evaluasi Kebenaran Gabungan Fakta (\"Dan\" vs \"Atau\" Inklusif)",
+      "stimulus_markdown": "Sistem perbankan digital mewajibkan verifikasi dokumen identitas sebelum mengaktifkan fitur transfer: nasabah harus mengunggah foto e-KTP atau paspor yang masih berlaku. Pada pendaftaran hari ini, Ardi mengunggah foto e-KTP sekaligus paspor yang keduanya masih berlaku.",
+      "pertanyaan_markdown": "Berdasarkan informasi tersebut, status pernyataan \"Ardi telah memenuhi syarat dokumen identitas untuk fitur transfer\" adalah ...",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Pasti benar"
+        },
+        {
+          "key": "B",
+          "label": "Mungkin benar"
+        },
+        {
+          "key": "C",
+          "label": "Tidak dapat ditentukan"
+        },
+        {
+          "key": "D",
+          "label": "Mungkin salah"
+        },
+        {
+          "key": "E",
+          "label": "Pasti salah"
+        }
+      ],
+      "kunci": "A",
+      "pembahasan_markdown": "Kunci **A** benar karena kata *atau* inklusif tetap bernilai Benar ketika kedua dokumen sah diunggah sekaligus.\n\n- **Opsi B** salah karena terpenuhinya syarat sudah pasti, bukan sekadar kemungkinan.\n- **Opsi C** salah karena kedua data dokumen Ardi sudah diketahui lengkap.\n- **Opsi D** salah karena tidak ada unsur dokumen wajib yang gagal terpenuhi.\n- **Opsi E** salah karena dua dokumen aktif tidak menggugurkan aturan *atau* inklusif.",
+      "bonus_opsional": null,
+      "visual": null
+    },
+    {
+      "id": "q3",
+      "nomor": 3,
+      "tipe": "PG_5",
+      "level": "Sulit",
+      "variasi_teruji": "V4 — Syarat Dua Arah Verbal (Jika dan Hanya Jika) pada Kriteria Kelulusan",
+      "stimulus_markdown": "Lembaga sertifikasi menetapkan bahwa peserta lulus lisensi operator derek jika dan hanya jika memperoleh nilai uji beban minimal 85 dan tidak memiliki catatan insiden selama 6 bulan masa praktik. Tidak ada aturan tambahan di luar ketentuan tersebut.",
+      "pertanyaan_markdown": "Manakah catatan hasil peserta yang bernilai Benar sesuai ketentuan lembaga?",
+      "opsi": [
+        {
+          "key": "A",
+          "label": "Fajar meraih nilai 90 dengan 1 catatan insiden, lalu ditetapkan lulus oleh lembaga."
+        },
+        {
+          "key": "B",
+          "label": "Gilang meraih nilai 88 tanpa catatan insiden, lalu ditetapkan lulus oleh lembaga."
+        },
+        {
+          "key": "C",
+          "label": "Hadi meraih nilai 82 tanpa catatan insiden, lalu ditetapkan lulus oleh lembaga."
+        },
+        {
+          "key": "D",
+          "label": "Intan meraih nilai 89 tanpa catatan insiden, lalu ditetapkan tidak lulus lembaga."
+        },
+        {
+          "key": "E",
+          "label": "Joko meraih nilai 85 tanpa catatan insiden, lalu ditetapkan tidak lulus lembaga."
+        }
+      ],
+      "kunci": "B",
+      "pembahasan_markdown": "Kunci **B** benar karena kedua sisi bernilai Benar (nilai 88 dan nol insiden, serta ditetapkan lulus).\n\n- **Opsi A** salah karena satu catatan insiden menggugurkan syarat gabungan kelulusan.\n- **Opsi C** salah karena nilai 82 berada di bawah batas minimal 85.\n- **Opsi D** salah karena syarat dua arah mewajibkan nilai 89 dinyatakan lulus.\n- **Opsi E** salah karena batas minimal 85 tetap mencakup nilai 85 sendiri.",
+      "bonus_opsional": "Untuk frasa 'jika dan hanya jika', tolak semua kasus yang nilai kiri dan kanannya berbeda.",
+      "visual": null
+    },
+    {
+      "id": "q4",
+      "nomor": 4,
+      "tipe": "SKALA_KEPASTIAN_5",
+      "level": "Sedang",
+      "variasi_teruji": "V2 — Syarat Cukup (Jika P, maka Q) vs Syarat Perlu (P hanya jika Q, kecuali) dalam Teks Aturan",
+      "stimulus_markdown": "Tata tertib festival musik menetapkan dua aturan: (1) pengunjung diizinkan masuk ke zona depan panggung hanya jika mengenakan gelang verifikasi perak; (2) gerbang zona depan tetap ditutup, kecuali panitia telah menempelkan segel buka. Pada pukul 20.00, seorang pengunjung diizinkan masuk dan berada di zona depan panggung tanpa mengenakan gelang verifikasi perak.",
+      "pertanyaan_markdown": "Berdasarkan tata tertib tersebut, status pernyataan \"izin masuk pengunjung tersebut sesuai dengan aturan festival\" adalah ...",
       "opsi": [
         {
           "key": "A",
@@ -178,78 +247,8 @@
         }
       ],
       "kunci": "E",
-      "pembahasan_markdown": "Kunci **E** benar karena jika nilai Dimas minimal 80, ketiadaan traktir pada hari pengumuman langsung melanggar janji. Agar janji tetap sah, pernyataan tersebut pasti salah.\n\n- **Opsi A** salah karena nilai minimal 80 justru membuat janji dilanggar.\n- **Opsi B** salah karena tidak ada peluang nilai mencapai batas minimal.\n- **Opsi C** salah karena ketiadaan akibat sudah pasti menggagalkan syarat nilai.\n- **Opsi D** salah karena statusnya bukan sekadar dugaan, melainkan pasti salah.",
-      "bonus_opsional": "Untuk menguji kasus akibat gagal, pasang pengandaian syarat terpenuhi lalu periksa apakah janji langsung pecah.",
-      "visual": null
-    },
-    {
-      "id": "q3",
-      "nomor": 3,
-      "tipe": "SKALA_KEPASTIAN_5",
-      "level": "Sedang",
-      "variasi_teruji": "V3 — Kondisi Tidak Terpenuhi, Jebakan Ingkar Syarat",
-      "stimulus_markdown": "Laras berjanji kepada adiknya: jika nilai ujian kimia Laras minimal 82, ia mentraktir adiknya bakso sepulang sekolah. Nilai ujian kimia Laras ternyata 76.",
-      "pertanyaan_markdown": "Berdasarkan informasi tersebut, status pernyataan \"Laras tidak mentraktir adiknya bakso sepulang sekolah\" adalah ...",
-      "opsi": [
-        {
-          "key": "A",
-          "label": "Pasti benar"
-        },
-        {
-          "key": "B",
-          "label": "Mungkin benar"
-        },
-        {
-          "key": "C",
-          "label": "Tidak dapat ditentukan"
-        },
-        {
-          "key": "D",
-          "label": "Mungkin salah"
-        },
-        {
-          "key": "E",
-          "label": "Pasti salah"
-        }
-      ],
-      "kunci": "C",
-      "pembahasan_markdown": "Kunci **C** benar karena pada nilai 76, Laras mentraktir maupun tidak mentraktir sama-sama tidak melanggar janji. Tanpa data tambahan, status pernyataan tidak dapat ditentukan.\n\n- **Opsi A** salah karena nilai 76 tidak melarang Laras tetap mentraktir.\n- **Opsi B** salah karena tidak ada data yang condong menolak traktir.\n- **Opsi D** salah karena tidak ada data yang condong memastikan traktir.\n- **Opsi E** salah karena tidak mentraktir pada nilai 76 tetap sah.",
-      "bonus_opsional": "Jangan memilih pasti benar hanya karena syarat gagal; pastikan dengan menguji skenario kebalikannya tetap melanggar janji atau tidak.",
-      "visual": null
-    },
-    {
-      "id": "q4",
-      "nomor": 4,
-      "tipe": "PG_5",
-      "level": "Sulit",
-      "variasi_teruji": "V4 — Akibat Terjadi, Jebakan Afirma Akibat",
-      "stimulus_markdown": "Nadia membuat aturan pribadi: jika nilai ujian fisikanya minimal 88, ia akan mentraktir teman sebangkunya es krim setelah kelas berakhir. Sore itu, Nadia memang mentraktir teman sebangkunya es krim di depan kelas.",
-      "pertanyaan_markdown": "Berdasarkan informasi tersebut, simpulan yang paling tepat adalah ...",
-      "opsi": [
-        {
-          "key": "A",
-          "label": "Nilai fisika Nadia belum tentu mencapai minimal 88"
-        },
-        {
-          "key": "B",
-          "label": "Nilai fisika Nadia sudah pasti mencapai minimal 88"
-        },
-        {
-          "key": "C",
-          "label": "Nilai fisika Nadia terbukti gagal mencapai angka 88"
-        },
-        {
-          "key": "D",
-          "label": "Nilai fisika Nadia hanya boleh bernilai tepat 88"
-        },
-        {
-          "key": "E",
-          "label": "Nilai fisika Nadia pasti melampaui batas nilai 88"
-        }
-      ],
-      "kunci": "A",
-      "pembahasan_markdown": "Kunci **A** benar karena traktir es krim tetap sah tanpa melanggar aturan, baik saat nilai Nadia 90 maupun saat nilainya hanya 75. Arah aturan tidak berjalan terbalik dari traktir menuju nilai.\n\n- **Opsi B** salah karena nilai 75 yang ditraktir tetap tidak melanggar aturan.\n- **Opsi C** salah karena nilai 90 yang ditraktir juga tetap sah.\n- **Opsi D** salah karena syarat minimal 88 tidak pernah mengunci nilai tepat 88.\n- **Opsi E** salah karena traktir terjadi tidak membuktikan nilai melewati batas 88.",
-      "bonus_opsional": "Jika akibat sudah terjadi, uji nilai di bawah syarat: selama aturan tetap tidak dilanggar, syarat tidak boleh dipastikan.",
+      "pembahasan_markdown": "Kunci **E** benar karena frasa *hanya jika* mewajibkan gelang perak, sehingga izin masuk tanpa gelang langsung melanggar aturan.\n\n- **Opsi A** salah karena ketiadaan syarat wajib gelang perak langsung menggugurkan kepatuhan.\n- **Opsi B** salah karena pelanggaran aturan sudah nyata, bukan sebatas kemungkinan.\n- **Opsi C** salah karena bukti ketiadaan gelang perak sudah tercatat jelas.\n- **Opsi D** salah karena fakta langsung menyalahi aturan tanpa celah keraguan.",
+      "bonus_opsional": null,
       "visual": null
     }
   ]
