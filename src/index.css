@@ -597,6 +597,21 @@ div[id^="svg-"] svg {
 .reader-scalable-content .text-2xl {
   font-size: calc(1.3125rem * var(--reader-font-scale, 1)) !important;
 }
+.reader-scalable-content .text-\[11px\] {
+  font-size: calc(11px * var(--reader-font-scale, 1)) !important;
+}
+.reader-scalable-content .text-\[12px\] {
+  font-size: calc(12px * var(--reader-font-scale, 1)) !important;
+}
+.reader-scalable-content .text-\[13px\] {
+  font-size: calc(13px * var(--reader-font-scale, 1)) !important;
+}
+.reader-scalable-content .text-\[13\.5px\] {
+  font-size: calc(13.5px * var(--reader-font-scale, 1)) !important;
+}
+.reader-scalable-content .text-\[14px\] {
+  font-size: calc(14px * var(--reader-font-scale, 1)) !important;
+}
 .reader-scalable-content .text-\[14\.5px\] {
   font-size: calc(14.5px * var(--reader-font-scale, 1)) !important;
 }
@@ -611,6 +626,42 @@ div[id^="svg-"] svg {
 }
 .reader-scalable-content .text-\[17px\] {
   font-size: calc(17px * var(--reader-font-scale, 1)) !important;
+}
+
+@media (min-width: 640px) {
+  .reader-scalable-content .sm\:text-xs {
+    font-size: calc(0.8125rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-sm {
+    font-size: calc(0.90625rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-base {
+    font-size: calc(0.96875rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-lg {
+    font-size: calc(1.09375rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-xl {
+    font-size: calc(1.1875rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-2xl {
+    font-size: calc(1.3125rem * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-\[13px\] {
+    font-size: calc(13px * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-\[15px\] {
+    font-size: calc(15px * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-\[15\.5px\] {
+    font-size: calc(15.5px * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-\[16px\] {
+    font-size: calc(16px * var(--reader-font-scale, 1)) !important;
+  }
+  .reader-scalable-content .sm\:text-\[17px\] {
+    font-size: calc(17px * var(--reader-font-scale, 1)) !important;
+  }
 }
 
 /* ==========================================================================

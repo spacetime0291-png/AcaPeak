@@ -11,11 +11,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Eye,
   Flame,
   Lightbulb,
   Moon,
   Sparkles,
   Sun,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import type {
@@ -25,8 +27,32 @@ import type {
 } from '../types/material';
 import { formatMarkdownMath } from '../lib/markdownUtils';
 
+interface BarisTabelGarisBesar {
+  nama_pola: string;
+  simbol: string;
+  contoh: string;
+  cara_baca: string;
+  aturan_salah: string;
+  contoh_salah: string;
+}
+
+interface TabelGarisBesar {
+  judul?: string;
+  catatan_atas_markdown?: string | null;
+  label_kolom: {
+    kolom_1: string;
+    kolom_2: string;
+    kolom_3: string;
+  };
+  baris: BarisTabelGarisBesar[];
+  catatan_bawah_markdown?: string | null;
+}
+
 interface PreviewMaterialPayload extends ThreeZoneMaterial {
   ringkasan_kontras_cepat_markdown?: string | null;
+  zona_1_peta_taktis: ThreeZoneMaterial['zona_1_peta_taktis'] & {
+    tabel_garis_besar?: TabelGarisBesar | null;
+  };
 }
 
 const REMARK_PLUGINS = [remarkMath, remarkGfm];
@@ -232,9 +258,11 @@ export const PreviewV3Page: React.FC = () => {
   });
   const [fontScale, setFontScale] = useState<number>(1.0);
 
-  // Interactive 3-zone state (mirroring ThreeZoneMaterialViewer)
+  // Interactive 3-zone state
   const [activeVariasiIndex, setActiveVariasiIndex] = useState<number>(0);
-  const [readTabs, setReadTabs] = useState<Set<number>>(new Set([0]));
+  const [readTabs, setReadTabs] = useState<Set<number>>(new Set());
+  const [variasiAnswers, setVariasiAnswers] = useState<Record<number, number>>({});
+  const [revealedVariasi, setRevealedVariasi] = useState<Record<number, boolean>>({});
   const [examHookAnswer, setExamHookAnswer] = useState<number | null>(null);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
   const [openPembahasan, setOpenPembahasan] = useState<Record<number, boolean>>({});
@@ -245,7 +273,9 @@ export const PreviewV3Page: React.FC = () => {
       setLoading(true);
       setErrorMsg(null);
       setActiveVariasiIndex(0);
-      setReadTabs(new Set([0]));
+      setReadTabs(new Set());
+      setVariasiAnswers({});
+      setRevealedVariasi({});
       setExamHookAnswer(null);
       setUserAnswers({});
       setOpenPembahasan({});
@@ -321,7 +351,17 @@ export const PreviewV3Page: React.FC = () => {
 
   const handleSelectTab = (idx: number) => {
     setActiveVariasiIndex(idx);
-    setReadTabs((prev) => new Set([...prev, idx]));
+  };
+
+  const handleSelectVariasiAnswer = (variasiIdx: number, optionIdx: number) => {
+    setVariasiAnswers((prev) => ({ ...prev, [variasiIdx]: optionIdx }));
+    setRevealedVariasi((prev) => ({ ...prev, [variasiIdx]: true }));
+    setReadTabs((prev) => new Set([...prev, variasiIdx]));
+  };
+
+  const handleRevealVariasiDirect = (variasiIdx: number) => {
+    setRevealedVariasi((prev) => ({ ...prev, [variasiIdx]: true }));
+    setReadTabs((prev) => new Set([...prev, variasiIdx]));
   };
 
   const progressPercentage = useMemo(() => {
@@ -348,6 +388,12 @@ export const PreviewV3Page: React.FC = () => {
     'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
 
   const isActiveTricky = (activeVariasi?.nomor_variasi ?? activeVariasiIndex + 1) >= 6;
+  const activeVariasiAnswer = variasiAnswers[activeVariasiIndex];
+  const isActiveVariasiRevealed = Boolean(revealedVariasi[activeVariasiIndex]);
+  const activeTebakCepat = activeVariasi?.tebak_cepat;
+  const frekuensiLabel = material?.zona_1_peta_taktis?.frekuensi_utbk
+    ? material.zona_1_peta_taktis.frekuensi_utbk.replace(/\s*\([^)]*\)\s*/g, '').trim()
+    : '';
 
   return (
     <div
@@ -471,8 +517,13 @@ export const PreviewV3Page: React.FC = () => {
 
         {!loading && !errorMsg && material && (
           <article
-            className="w-full max-w-[760px] mx-auto space-y-8 sm:space-y-10 pb-16 px-3.5 sm:px-8 transition-all"
-            style={{ fontSize: `calc(0.96875rem * ${fontScale})` }}
+            className="w-full max-w-[760px] mx-auto space-y-8 sm:space-y-10 pb-16 px-3 sm:px-8 reader-scalable-content transition-all"
+            style={
+              {
+                '--reader-font-scale': fontScale,
+                fontSize: `calc(0.96875rem * ${fontScale})`,
+              } as React.CSSProperties
+            }
           >
             {/* =================================================================
                 ZONA 1: PETA TAKTIS SUB-BAB
@@ -497,20 +548,17 @@ export const PreviewV3Page: React.FC = () => {
                   {material.judul_subbab}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  {material.zona_1_peta_taktis?.frekuensi_utbk && (
+                {frekuensiLabel && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium px-3 py-1 rounded-full border shadow-2xs bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                       <Flame className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
                       <span>Frekuensi UTBK:</span>
                       <strong className="font-bold text-slate-900 dark:text-white">
-                        {material.zona_1_peta_taktis.frekuensi_utbk}
+                        {frekuensiLabel}
                       </strong>
                     </span>
-                  )}
-                  <span className="inline-flex items-center text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200">
-                    Preview Layout Utama
-                  </span>
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* 1. PEMANTIK LOGIKA (EXAM HOOK) */}
@@ -598,19 +646,101 @@ export const PreviewV3Page: React.FC = () => {
                 </div>
               </div>
 
-              {/* 2. KARTU KONSEP INTI + TABEL GARIS BESAR */}
-              {material.zona_1_peta_taktis?.konsep_inti_markdown && (
+              {/* 2. KARTU KONSEP INTI + TABEL GARIS BESAR (FORMAT 2 BARIS PER SEL) */}
+              {(material.zona_1_peta_taktis?.tabel_garis_besar ||
+                material.zona_1_peta_taktis?.konsep_inti_markdown) && (
                 <div className="rounded-2xl border border-l-4 p-3.5 sm:p-6 space-y-3.5 max-w-full overflow-x-clip shadow-xs bg-[#EFF6FF] dark:bg-blue-950/25 border-[#3B82F6]/40 dark:border-blue-900/50 border-l-blue-600 dark:border-l-blue-800/70">
                   <div className="flex items-center gap-2">
                     <span className="text-lg" aria-hidden="true">📘</span>
                     <h2 className="text-[17px] sm:text-lg font-extrabold text-blue-950 dark:text-blue-100">
-                      Kartu Konsep Inti: Peta Pola &amp; Aturan
+                      {material.zona_1_peta_taktis.tabel_garis_besar?.judul ||
+                        'Gambaran Garis Besar'}
                     </h2>
                   </div>
 
-                  <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-900 dark:text-slate-100 max-w-full">
-                    {renderMarkdown(material.zona_1_peta_taktis.konsep_inti_markdown)}
-                  </div>
+                  {material.zona_1_peta_taktis.tabel_garis_besar ? (
+                    <div className="space-y-3.5 max-w-full">
+                      {material.zona_1_peta_taktis.tabel_garis_besar.catatan_atas_markdown && (
+                        <div className="text-[13.5px] sm:text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-300 max-w-full">
+                          {renderMarkdown(
+                            material.zona_1_peta_taktis.tabel_garis_besar.catatan_atas_markdown
+                          )}
+                        </div>
+                      )}
+
+                      <div className="w-full overflow-x-auto max-w-full rounded-xl border border-blue-200/80 dark:border-slate-700/80 shadow-2xs bg-white dark:bg-slate-900">
+                        <table className="w-full min-w-[560px] text-left border-collapse text-[14px] sm:text-[15px] leading-relaxed">
+                          <thead className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <tr>
+                              <th className="py-2.5 px-3 font-bold text-[13.5px] sm:text-[14.5px] w-[38%]">
+                                {material.zona_1_peta_taktis.tabel_garis_besar.label_kolom.kolom_1}
+                              </th>
+                              <th className="py-2.5 px-3 font-bold text-[13.5px] sm:text-[14.5px] w-[24%]">
+                                {material.zona_1_peta_taktis.tabel_garis_besar.label_kolom.kolom_2}
+                              </th>
+                              <th className="py-2.5 px-3 font-bold text-[13.5px] sm:text-[14.5px] w-[38%]">
+                                {material.zona_1_peta_taktis.tabel_garis_besar.label_kolom.kolom_3}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                            {material.zona_1_peta_taktis.tabel_garis_besar.baris.map(
+                              (row, rowIdx) => (
+                                <tr
+                                  key={rowIdx}
+                                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                                >
+                                  <td className="py-3 px-3 align-top">
+                                    <div className="space-y-1.5">
+                                      <div className="flex flex-wrap items-center gap-1.5 leading-snug">
+                                        <span className="font-extrabold text-slate-900 dark:text-white text-[14px] sm:text-[15px]">
+                                          {row.nama_pola}
+                                        </span>
+                                        <code className="bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 px-1.5 py-0.5 rounded font-mono text-[12px] font-semibold">
+                                          {row.simbol}
+                                        </code>
+                                      </div>
+                                      <div className="text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                        {renderInlineMarkdown(row.contoh)}
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                    {renderInlineMarkdown(row.cara_baca)}
+                                  </td>
+                                  <td className="py-3 px-3 align-top">
+                                    <div className="space-y-1.5">
+                                      <div className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+                                        {renderInlineMarkdown(row.aturan_salah)}
+                                      </div>
+                                      <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-900/60 px-2.5 py-1.5 text-[13px] sm:text-[14px] text-amber-950 dark:text-amber-100 leading-relaxed">
+                                        <span className="font-bold text-rose-700 dark:text-rose-300 mr-1">
+                                          Salah:
+                                        </span>
+                                        {renderInlineMarkdown(row.contoh_salah)}
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {material.zona_1_peta_taktis.tabel_garis_besar.catatan_bawah_markdown && (
+                        <div className="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-blue-200/70 dark:border-slate-700/80 px-3.5 py-2.5 text-[13.5px] sm:text-[14.5px] leading-relaxed text-slate-800 dark:text-slate-200 max-w-full">
+                          {renderMarkdown(
+                            material.zona_1_peta_taktis.tabel_garis_besar.catatan_bawah_markdown
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-900 dark:text-slate-100 max-w-full">
+                      {renderMarkdown(material.zona_1_peta_taktis.konsep_inti_markdown)}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -652,37 +782,35 @@ export const PreviewV3Page: React.FC = () => {
                 ZONA 2: VARIASI POLA SOAL (BAGIAN 1: 1–5 | BAGIAN 2: 6–10)
                 ================================================================= */}
             {variasiList.length > 0 && (
-              <section aria-labelledby="zona2-title" className="space-y-5">
+              <section aria-labelledby="zona2-title" className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-0.5 sm:px-0">
-                  <div>
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Zona 2 • Bedah Pola Soal
-                    </span>
-                    <h2
-                      id="zona2-title"
-                      className="text-[17px] sm:text-xl font-extrabold text-[#1E293B] dark:text-white mt-0.5"
-                    >
-                      Eksplorasi {variasiList.length} Variasi Pola Soal
-                    </h2>
-                  </div>
+                  <h2
+                    id="zona2-title"
+                    className="text-[17px] sm:text-xl font-extrabold text-[#1E293B] dark:text-white"
+                  >
+                    Eksplorasi {variasiList.length} Variasi Pola Soal
+                  </h2>
                   <span className="inline-flex items-center self-start sm:self-auto font-mono text-xs font-semibold px-3 py-1 rounded-full border bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300/60 dark:border-slate-700">
-                    {readTabs.size}/{variasiList.length} Variasi Dibaca
+                    {readTabs.size}/{variasiList.length} Selesai
                   </span>
                 </div>
 
-                {/* Pemisahan Tegas Bagian 1 (Umum 1–5) & Bagian 2 (Sangat Sulit & Tricky 6–10) */}
-                <div className="rounded-2xl border p-3 sm:p-4 space-y-3.5 bg-slate-100/90 dark:bg-[#0B1222] border-slate-200/90 dark:border-slate-800">
+                {/* Navigasi Variasi Padat 2 Baris Horizontal (rapi di 360px) */}
+                <div className="rounded-2xl border p-2 sm:p-3 space-y-2 bg-slate-100/90 dark:bg-[#0B1222] border-slate-200/90 dark:border-slate-800">
                   {bagian1Items.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 px-0.5">
-                        <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-sky-800 dark:text-sky-300">
-                          Bagian 1 — Variasi Umum UTBK (1–5)
-                        </span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-[54px] sm:w-[66px] shrink-0 leading-tight text-sky-800 dark:text-sky-300 select-none">
+                        <div className="font-extrabold uppercase tracking-tight" style={{ fontSize: '10.5px' }}>
+                          Bagian 1
+                        </div>
+                        <div className="font-semibold opacity-85" style={{ fontSize: '10.5px' }}>
+                          Umum
+                        </div>
                       </div>
                       <div
                         role="tablist"
                         aria-label="Bagian 1 Variasi Umum UTBK"
-                        className="flex flex-wrap items-center gap-1.5"
+                        className="grid grid-cols-5 gap-1 sm:gap-1.5 flex-1 min-w-0"
                       >
                         {bagian1Items.map(({ item, idx }) => {
                           const isActive = activeVariasiIndex === idx;
@@ -694,11 +822,12 @@ export const PreviewV3Page: React.FC = () => {
                               role="tab"
                               aria-selected={isActive}
                               onClick={() => handleSelectTab(idx)}
-                              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                              className={`h-8 sm:h-9 px-1 rounded-lg sm:rounded-xl font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1 border whitespace-nowrap ${
                                 isActive
                                   ? 'bg-sky-600 text-white border-sky-600 shadow-xs font-extrabold'
                                   : 'bg-white dark:bg-slate-800/75 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-sky-400'
                               }`}
+                              style={{ fontSize: '12px' }}
                             >
                               {isRead && (
                                 <span
@@ -716,16 +845,19 @@ export const PreviewV3Page: React.FC = () => {
                   )}
 
                   {bagian2Items.length > 0 && (
-                    <div className="space-y-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800">
-                      <div className="flex items-center justify-between gap-2 px-0.5">
-                        <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wide text-rose-700 dark:text-rose-300">
-                          Bagian 2 — Variasi Sangat Sulit &amp; Tricky (6–10)
-                        </span>
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                      <div className="w-[54px] sm:w-[66px] shrink-0 leading-tight text-rose-700 dark:text-rose-300 select-none">
+                        <div className="font-extrabold uppercase tracking-tight" style={{ fontSize: '10.5px' }}>
+                          Bagian 2
+                        </div>
+                        <div className="font-semibold opacity-85" style={{ fontSize: '10.5px' }}>
+                          Sulit
+                        </div>
                       </div>
                       <div
                         role="tablist"
-                        aria-label="Bagian 2 Variasi Sangat Sulit dan Tricky"
-                        className="flex flex-wrap items-center gap-1.5"
+                        aria-label="Bagian 2 Variasi Sulit dan Tricky"
+                        className="grid grid-cols-5 gap-1 sm:gap-1.5 flex-1 min-w-0"
                       >
                         {bagian2Items.map(({ item, idx }) => {
                           const isActive = activeVariasiIndex === idx;
@@ -737,11 +869,12 @@ export const PreviewV3Page: React.FC = () => {
                               role="tab"
                               aria-selected={isActive}
                               onClick={() => handleSelectTab(idx)}
-                              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                              className={`h-8 sm:h-9 px-1 rounded-lg sm:rounded-xl font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1 border whitespace-nowrap ${
                                 isActive
                                   ? 'bg-rose-600 text-white border-rose-600 shadow-xs font-extrabold'
                                   : 'bg-white dark:bg-slate-800/75 border-rose-200/80 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 hover:border-rose-400'
                               }`}
+                              style={{ fontSize: '12px' }}
                             >
                               {isRead && (
                                 <span
@@ -778,17 +911,15 @@ export const PreviewV3Page: React.FC = () => {
                           >
                             Variasi {activeVariasi.nomor_variasi || activeVariasiIndex + 1}
                           </span>
-                          {activeVariasi.kategori_variasi && (
-                            <span
-                              className={`font-mono text-[11px] px-2.5 py-1 rounded font-bold border ${
-                                isActiveTricky
-                                  ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800'
-                                  : 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-200 dark:border-blue-900/60'
-                              }`}
-                            >
-                              {activeVariasi.kategori_variasi}
-                            </span>
-                          )}
+                          <span
+                            className={`font-mono text-[11px] px-2.5 py-1 rounded font-bold border ${
+                              isActiveTricky
+                                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800'
+                                : 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200 border-blue-200 dark:border-blue-900/60'
+                            }`}
+                          >
+                            {isActiveTricky ? 'Bagian 2 • Sulit' : 'Bagian 1 • Umum'}
+                          </span>
                         </div>
                         <h3 className="text-[17px] sm:text-lg font-extrabold text-slate-950 dark:text-white leading-snug">
                           {renderInlineMarkdown(activeVariasi.nama_variasi)}
@@ -801,27 +932,127 @@ export const PreviewV3Page: React.FC = () => {
                         </blockquote>
                       )}
 
-                      {activeVariasi.bedah_pola_markdown && (
-                        <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/90 max-w-full">
-                          <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Bedah Pola &amp; Pembahasan
-                          </h4>
-                          <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-800 dark:text-slate-200 max-w-full">
-                            {renderMarkdown(activeVariasi.bedah_pola_markdown)}
+                      {/* Opsi Tebak Cepat (Active Recall) */}
+                      {activeTebakCepat && activeTebakCepat.opsi?.length > 0 && (
+                        <div className="space-y-3 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  isActiveTricky ? 'bg-rose-500' : 'bg-sky-500'
+                                }`}
+                              />
+                              Tebak Cepat
+                            </span>
+                            {activeVariasiAnswer !== undefined && (
+                              <span
+                                className={`inline-flex items-center gap-1 font-mono text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                                  activeVariasiAnswer === activeTebakCepat.jawaban_benar_index
+                                    ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50'
+                                    : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border border-amber-400/50'
+                                }`}
+                              >
+                                {activeVariasiAnswer === activeTebakCepat.jawaban_benar_index ? (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                                    <span>Benar!</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="w-3.5 h-3.5 text-rose-500" />
+                                    <span>Kurang Tepat</span>
+                                  </>
+                                )}
+                              </span>
+                            )}
                           </div>
+
+                          <div className="space-y-2">
+                            {activeTebakCepat.opsi.map((opsi, optIdx) => {
+                              const isSelected = activeVariasiAnswer === optIdx;
+                              const isCorrectOpt = optIdx === activeTebakCepat.jawaban_benar_index;
+                              const hasAnswered = activeVariasiAnswer !== undefined;
+
+                              let btnClass =
+                                'border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500';
+                              if (isSelected) {
+                                btnClass = isCorrectOpt
+                                  ? 'border-2 border-[#10B981] bg-[#ECFDF5] dark:bg-emerald-950/75 text-emerald-950 dark:text-emerald-100 shadow-2xs'
+                                  : 'border-2 border-rose-400 dark:border-rose-500 bg-rose-50 dark:bg-rose-950/70 text-rose-950 dark:text-rose-100 shadow-2xs';
+                              } else if ((hasAnswered || isActiveVariasiRevealed) && isCorrectOpt) {
+                                btnClass =
+                                  'border-2 border-emerald-400/80 bg-emerald-50/60 dark:bg-emerald-950/45 text-emerald-950 dark:text-emerald-100';
+                              }
+
+                              return (
+                                <button
+                                  key={optIdx}
+                                  type="button"
+                                  onClick={() => handleSelectVariasiAnswer(activeVariasiIndex, optIdx)}
+                                  className={`w-full py-2.5 px-3.5 sm:px-4 rounded-xl font-semibold text-sm sm:text-[15px] transition-all cursor-pointer text-left leading-snug ${btnClass}`}
+                                >
+                                  {renderInlineMarkdown(opsi)}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {!isActiveVariasiRevealed && (
+                            <div className="pt-0.5 text-center sm:text-left">
+                              <button
+                                type="button"
+                                onClick={() => handleRevealVariasiDirect(activeVariasiIndex)}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 underline underline-offset-4 cursor-pointer transition-colors"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Lihat pembahasan langsung</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
 
-                      {activeVariasi.kunci_pembeda && (
-                        <div className="rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/20 border border-[#10B981]/45 dark:border-emerald-900/45 border-l-4 border-l-[#10B981] dark:border-l-emerald-700/60 p-3.5 sm:p-4 text-[15px] sm:text-[15.5px] leading-[1.85] text-emerald-950 dark:text-emerald-100 space-y-1.5 max-w-full overflow-x-clip">
-                          <div className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
-                            <Sparkles className="w-4 h-4 text-[#10B981] shrink-0" />
-                            <span>Kunci Pembeda &amp; Jebakan:</span>
+                      {/* Fallback jika tidak ada tebak_cepat & belum dibuka */}
+                      {(!activeTebakCepat || !activeTebakCepat.opsi?.length) &&
+                        !isActiveVariasiRevealed && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleRevealVariasiDirect(activeVariasiIndex)}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Lihat pembahasan</span>
+                            </button>
                           </div>
-                          <div className="max-w-full leading-[1.85]">
-                            {renderMarkdown(activeVariasi.kunci_pembeda)}
-                          </div>
-                        </div>
+                        )}
+
+                      {/* Bedah Pola & Kunci Pembeda — Tersembunyi hingga dijawab / diklik */}
+                      {isActiveVariasiRevealed && (
+                        <>
+                          {activeVariasi.bedah_pola_markdown && (
+                            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800/90 max-w-full">
+                              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Bedah Pola &amp; Pembahasan
+                              </h4>
+                              <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-800 dark:text-slate-200 max-w-full">
+                                {renderMarkdown(activeVariasi.bedah_pola_markdown)}
+                              </div>
+                            </div>
+                          )}
+
+                          {activeVariasi.kunci_pembeda && (
+                            <div className="rounded-xl bg-[#ECFDF5] dark:bg-emerald-950/20 border border-[#10B981]/45 dark:border-emerald-900/45 border-l-4 border-l-[#10B981] dark:border-l-emerald-700/60 p-3.5 sm:p-4 text-[15px] sm:text-[15.5px] leading-[1.85] text-emerald-950 dark:text-emerald-100 space-y-1.5 max-w-full overflow-x-clip">
+                              <div className="font-bold flex items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
+                                <Sparkles className="w-4 h-4 text-[#10B981] shrink-0" />
+                                <span>Kunci Pembeda &amp; Jebakan:</span>
+                              </div>
+                              <div className="max-w-full leading-[1.85]">
+                                {renderMarkdown(activeVariasi.kunci_pembeda)}
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
 

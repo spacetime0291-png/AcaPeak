@@ -58,11 +58,17 @@ export interface Zona1PetaTaktis {
   visual?: VisualData | null;
 }
 
+export interface VariasiTebakCepat {
+  opsi: string[];
+  jawaban_benar_index: number;
+}
+
 export interface VariasiInti {
   nomor_variasi: number;
   nama_variasi: string;
   kategori_variasi: string;
   stimulus_mini: string;
+  tebak_cepat?: VariasiTebakCepat | null;
   bedah_pola_markdown: string;
   kunci_pembeda: string;
   visual?: VisualData | null;
