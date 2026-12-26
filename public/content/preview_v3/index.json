@@ -1,6 +1,6 @@
 {
   "schema_version": "3-zona-preview",
-  "wave": "Sampel Layout Utama",
+  "wave": "7 Draft Terbaru (PU, PPU, PBM)",
   "samples": [
     {
       "kode": "pu-02-01",
@@ -9,9 +9,9 @@
       "title": "Logika Proposisi & Struktur Kalimat Syarat",
       "subtes": "PU",
       "bab": "Penalaran Deduktif",
-      "jumlah_variasi": 10,
+      "jumlah_variasi": 7,
       "jumlah_soal": 3,
-      "description": "Pola dasar kalimat syarat (dan, atau, jika–maka, hanya jika, kecuali, biimplikasi), 10 variasi soal (5 umum + 5 tricky), dan 3 soal sulit 5 opsi."
+      "description": "Pola dasar kalimat syarat (dan, atau, jika–maka, hanya jika, kecuali, biimplikasi) dengan variasi soal dan 3 soal sulit 5 opsi."
     },
     {
       "kode": "pu-02-02",
@@ -20,9 +20,64 @@
       "title": "Ekuivalensi & Negasi Pernyataan",
       "subtes": "PU",
       "bab": "Penalaran Deduktif",
-      "jumlah_variasi": 10,
+      "jumlah_variasi": 9,
       "jumlah_soal": 3,
-      "description": "Kontraposisi, implikasi ke atau, negasi implikasi, Hukum De Morgan, batas angka presisi, 10 variasi (5 umum + 5 tricky), dan 3 soal sulit 5 opsi."
+      "description": "Kontraposisi, ekuivalensi implikasi, negasi pernyataan, Hukum De Morgan, dan batas angka presisi lengkap dengan variasi dan 3 soal sulit."
+    },
+    {
+      "kode": "pu-02-03",
+      "slug": "pu-02-03",
+      "judul": "Penarikan Kesimpulan (Modus Ponens, Modus Tollens, Silogisme)",
+      "title": "Penarikan Kesimpulan (Modus Ponens, Modus Tollens, Silogisme)",
+      "subtes": "PU",
+      "bab": "Penalaran Deduktif",
+      "jumlah_variasi": 8,
+      "jumlah_soal": 3,
+      "description": "Penarikan kesimpulan valid (Modus Ponens, Modus Tollens, Silogisme Hipotetis) serta jebakan falasi logika dan 3 soal sulit 5 opsi."
+    },
+    {
+      "kode": "pu-02-04",
+      "slug": "pu-02-04",
+      "judul": "Logika Kuantor dan Diagram Venn",
+      "title": "Logika Kuantor dan Diagram Venn",
+      "subtes": "PU",
+      "bab": "Penalaran Deduktif",
+      "jumlah_variasi": 7,
+      "jumlah_soal": 3,
+      "description": "Logika kuantor (semua, sebagian, tidak ada) dan pemodelan Diagram Venn visual SVG lengkap dengan variasi soal dan 3 soal sulit."
+    },
+    {
+      "kode": "pu-02-05",
+      "slug": "pu-02-05",
+      "judul": "Penalaran Analitik (Urutan dan Kombinasi Posisi)",
+      "title": "Penalaran Analitik (Urutan dan Kombinasi Posisi)",
+      "subtes": "PU",
+      "bab": "Penalaran Deduktif",
+      "jumlah_variasi": 6,
+      "jumlah_soal": 3,
+      "description": "Penalaran analitik urutan dan kombinasi posisi dengan visualisasi SVG, strategi penguncian syarat, variasi soal, dan 3 soal sulit."
+    },
+    {
+      "kode": "ppu-02-01",
+      "slug": "ppu-02-01",
+      "judul": "Afiksasi (Imbuhan) dan Maknanya",
+      "title": "Afiksasi (Imbuhan) dan Maknanya",
+      "subtes": "PPU",
+      "bab": "Morfologi dan Frasa",
+      "jumlah_variasi": 5,
+      "jumlah_soal": 3,
+      "description": "Kaidah afiksasi (imbuhan), peluluhan K-T-S-P, katalog lengkap makna imbuhan EYD V & KBBI VI, variasi soal, dan 3 soal sulit 5 opsi."
+    },
+    {
+      "kode": "pbm-01-03",
+      "slug": "pbm-01-03",
+      "judul": "Penulisan Kata Serapan dan Kata Baku",
+      "title": "Penulisan Kata Serapan dan Kata Baku",
+      "subtes": "PBM",
+      "bab": "Ejaan (EYD V)",
+      "jumlah_variasi": 4,
+      "jumlah_soal": 3,
+      "description": "Penulisan kata serapan, kata baku, dan katalog lengkap kaidah peluluhan K-T-S-P (EYD V) dengan variasi soal dan 3 soal sulit 5 opsi."
     }
   ]
 }

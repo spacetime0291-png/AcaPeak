@@ -144,6 +144,8 @@ function generateSeoFiles() {
     'User-agent: Googlebot',
     'Allow: /',
     'Disallow: /drilling',
+    'Disallow: /preview-v3',
+    'Disallow: /preview',
     '',
     'User-agent: Mediapartners-Google',
     'Allow: /',
@@ -151,8 +153,11 @@ function generateSeoFiles() {
     'User-agent: *',
     'Allow: /',
     'Disallow: /drilling',
+    'Disallow: /preview-v3',
+    'Disallow: /preview',
     '',
     `Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
   ].join('\n');
 
   // Write to dist/

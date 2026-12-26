@@ -5,6 +5,7 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
+import DOMPurify from 'dompurify';
 import {
   CheckCircle2,
   ChevronDown,
@@ -21,19 +22,33 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  DetailMateriLengkap,
   SoalUjiPemahaman,
   ThreeZoneMaterial,
   VariasiInti,
+  VisualData,
 } from '../types/material';
 import { formatMarkdownMath } from '../lib/markdownUtils';
 
-interface BarisTabelGarisBesar {
+interface BarisTabelLegacy {
   nama_pola: string;
   simbol: string;
   contoh: string;
   cara_baca: string;
   aturan_salah: string;
   contoh_salah: string;
+}
+
+interface BarisTabelGeneric {
+  kolom_1: string;
+  kolom_2: string;
+  kolom_3: string;
+}
+
+type BarisTabelGarisBesar = BarisTabelLegacy | BarisTabelGeneric;
+
+function isGenericTabelRow(row: BarisTabelGarisBesar): row is BarisTabelGeneric {
+  return 'kolom_1' in row || 'kolom_2' in row || 'kolom_3' in row;
 }
 
 interface TabelGarisBesar {
@@ -52,8 +67,59 @@ interface PreviewMaterialPayload extends ThreeZoneMaterial {
   ringkasan_kontras_cepat_markdown?: string | null;
   zona_1_peta_taktis: ThreeZoneMaterial['zona_1_peta_taktis'] & {
     tabel_garis_besar?: TabelGarisBesar | null;
+    detail_materi_lengkap?: DetailMateriLengkap | null;
   };
 }
+
+const SvgVisualBlock = memo<{ visual?: VisualData | null; compact?: boolean }>(
+  ({ visual, compact = false }) => {
+    const sanitizedSvg = useMemo(() => {
+      if (!visual || visual.tipe !== 'svg' || !visual.kode) return '';
+      let code = visual.kode;
+      if (typeof window !== 'undefined' && DOMPurify && typeof DOMPurify.sanitize === 'function') {
+        try {
+          code = DOMPurify.sanitize(code, {
+            USE_PROFILES: { svg: true },
+            ADD_ATTR: ['class', 'viewBox', 'viewbox', 'preserveAspectRatio'],
+          });
+        } catch {
+          return '';
+        }
+      }
+      const svgClass = 'w-full h-auto max-w-full mx-auto block';
+      if (code.includes('<svg')) {
+        code = code.replace(/<svg\b([^>]*)>/i, (_match, attrs) => {
+          if (/class=['"][^'"]*['"]/i.test(attrs)) {
+            return `<svg ${attrs.replace(/class=['"][^'"]*['"]/i, `class="${svgClass}"`)}>`;
+          }
+          return `<svg class="${svgClass}" ${attrs}>`;
+        });
+      }
+      return code;
+    }, [visual]);
+
+    if (!visual || visual.tipe !== 'svg' || !sanitizedSvg) return null;
+
+    return (
+      <figure
+        className={`w-full max-w-full overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 ${
+          compact ? 'p-2 my-2' : 'p-2.5 sm:p-4 my-3'
+        }`}
+      >
+        <div
+          className="w-full overflow-x-auto flex justify-center items-center [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-w-full"
+          dangerouslySetInnerHTML={{ __html: sanitizedSvg }}
+        />
+        {visual.caption && (
+          <figcaption className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-400 text-center mt-2 leading-relaxed px-1">
+            {visual.caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+);
+SvgVisualBlock.displayName = 'SvgVisualBlock';
 
 const REMARK_PLUGINS = [remarkMath, remarkGfm];
 const KATEX_REHYPE_PLUGINS = [[rehypeKatex, { output: 'html' }] as any];
@@ -685,44 +751,60 @@ export const PreviewV3Page: React.FC = () => {
                           </thead>
                           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                             {material.zona_1_peta_taktis.tabel_garis_besar.baris.map(
-                              (row, rowIdx) => (
-                                <tr
-                                  key={rowIdx}
-                                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-                                >
-                                  <td className="py-3 px-3 align-top">
-                                    <div className="space-y-1.5">
-                                      <div className="flex flex-wrap items-center gap-1.5 leading-snug">
-                                        <span className="font-extrabold text-slate-900 dark:text-white text-[14px] sm:text-[15px]">
-                                          {row.nama_pola}
-                                        </span>
-                                        <code className="bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 px-1.5 py-0.5 rounded font-mono text-[12px] font-semibold">
-                                          {row.simbol}
-                                        </code>
+                              (row, rowIdx) =>
+                                isGenericTabelRow(row) ? (
+                                  <tr
+                                    key={rowIdx}
+                                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                                  >
+                                    <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                                      {renderInlineMarkdown(row.kolom_1)}
+                                    </td>
+                                    <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                                      {renderInlineMarkdown(row.kolom_2)}
+                                    </td>
+                                    <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                                      {renderInlineMarkdown(row.kolom_3)}
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  <tr
+                                    key={rowIdx}
+                                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                                  >
+                                    <td className="py-3 px-3 align-top">
+                                      <div className="space-y-1.5">
+                                        <div className="flex flex-wrap items-center gap-1.5 leading-snug">
+                                          <span className="font-extrabold text-slate-900 dark:text-white text-[14px] sm:text-[15px]">
+                                            {row.nama_pola}
+                                          </span>
+                                          <code className="bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/70 px-1.5 py-0.5 rounded font-mono text-[12px] font-semibold">
+                                            {row.simbol}
+                                          </code>
+                                        </div>
+                                        <div className="text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                          {renderInlineMarkdown(row.contoh)}
+                                        </div>
                                       </div>
-                                      <div className="text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
-                                        {renderInlineMarkdown(row.contoh)}
+                                    </td>
+                                    <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                                      {renderInlineMarkdown(row.cara_baca)}
+                                    </td>
+                                    <td className="py-3 px-3 align-top">
+                                      <div className="space-y-1.5">
+                                        <div className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+                                          {renderInlineMarkdown(row.aturan_salah)}
+                                        </div>
+                                        <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-900/60 px-2.5 py-1.5 text-[13px] sm:text-[14px] text-amber-950 dark:text-amber-100 leading-relaxed">
+                                          <span className="font-bold text-rose-700 dark:text-rose-300 mr-1">
+                                            Salah:
+                                          </span>
+                                          {renderInlineMarkdown(row.contoh_salah)}
+                                        </div>
                                       </div>
-                                    </div>
-                                  </td>
-                                  <td className="py-3 px-3 align-top text-[13.5px] sm:text-[14.5px] text-slate-700 dark:text-slate-300 leading-relaxed">
-                                    {renderInlineMarkdown(row.cara_baca)}
-                                  </td>
-                                  <td className="py-3 px-3 align-top">
-                                    <div className="space-y-1.5">
-                                      <div className="text-[13.5px] sm:text-[14.5px] font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
-                                        {renderInlineMarkdown(row.aturan_salah)}
-                                      </div>
-                                      <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-900/60 px-2.5 py-1.5 text-[13px] sm:text-[14px] text-amber-950 dark:text-amber-100 leading-relaxed">
-                                        <span className="font-bold text-rose-700 dark:text-rose-300 mr-1">
-                                          Salah:
-                                        </span>
-                                        {renderInlineMarkdown(row.contoh_salah)}
-                                      </div>
-                                    </div>
-                                  </td>
-                                </tr>
-                              )
+                                    </td>
+                                  </tr>
+                                )
                             )}
                           </tbody>
                         </table>
@@ -743,6 +825,126 @@ export const PreviewV3Page: React.FC = () => {
                   )}
                 </div>
               )}
+
+              {/* 2B. STIMULUS UTAMA BERSAMA (OPSIONAL) */}
+              {material.zona_1_peta_taktis?.stimulus_utama_bersama && (
+                <div className="rounded-2xl border border-l-4 p-3.5 sm:p-6 space-y-2.5 max-w-full overflow-x-clip shadow-xs bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 border-l-indigo-500">
+                  <div className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    Stimulus Utama Bersama
+                  </div>
+                  <div className="text-[15px] sm:text-[15.5px] leading-[1.85] text-slate-800 dark:text-slate-200 max-w-full">
+                    {renderMarkdown(material.zona_1_peta_taktis.stimulus_utama_bersama)}
+                  </div>
+                </div>
+              )}
+
+              {/* 2C. VISUAL SVG ZONA 1 (OPSIONAL) */}
+              {material.zona_1_peta_taktis?.visual?.tipe === 'svg' &&
+                material.zona_1_peta_taktis.visual.kode && (
+                  <div className="max-w-full">
+                    <SvgVisualBlock visual={material.zona_1_peta_taktis.visual} />
+                  </div>
+                )}
+
+              {/* 2D. DETAIL MATERI LENGKAP (TABEL LACI / ACCORDION PER KELOMPOK) */}
+              {material.zona_1_peta_taktis?.detail_materi_lengkap &&
+                material.zona_1_peta_taktis.detail_materi_lengkap.kelompok?.length > 0 && (
+                  <div className="rounded-2xl border p-3.5 sm:p-6 space-y-4 max-w-full overflow-x-clip shadow-xs bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800">
+                    <div className="space-y-1">
+                      <h2 className="text-[17px] sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug">
+                        {material.zona_1_peta_taktis.detail_materi_lengkap.judul_blok}
+                      </h2>
+                      {material.zona_1_peta_taktis.detail_materi_lengkap.subjudul_ringkas && (
+                        <p className="text-[13.5px] sm:text-[14.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {material.zona_1_peta_taktis.detail_materi_lengkap.subjudul_ringkas}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-3">
+                      {material.zona_1_peta_taktis.detail_materi_lengkap.kelompok.map(
+                        (kelompok, gIdx) => {
+                          const labels =
+                            material.zona_1_peta_taktis.detail_materi_lengkap!.label_kolom;
+                          return (
+                            <details
+                              key={`${slug}-${gIdx}-${kelompok.nama_kelompok}`}
+                              open={Boolean(kelompok.buka_default)}
+                              className="group rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/35 overflow-hidden"
+                            >
+                              <summary className="list-none cursor-pointer px-3.5 sm:px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors select-none">
+                                <div className="space-y-0.5 min-w-0">
+                                  <div className="font-bold text-[14.5px] sm:text-[15.5px] text-slate-900 dark:text-white leading-snug">
+                                    {kelompok.nama_kelompok}
+                                  </div>
+                                  {kelompok.ringkasan_kelompok && (
+                                    <div className="text-[12.5px] sm:text-[13.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                                      {kelompok.ringkasan_kelompok}
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                                  <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                                    {kelompok.butir?.length || 0} poin
+                                  </span>
+                                  <ChevronDown className="w-4 h-4 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
+                                </div>
+                              </summary>
+
+                              <div className="border-t border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900">
+                                <div className="w-full overflow-x-auto max-w-full">
+                                  <table className="w-full min-w-[560px] text-left border-collapse text-[13.5px] sm:text-[14.5px] leading-relaxed">
+                                    <thead className="bg-slate-100/90 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                                      <tr>
+                                        <th className="py-2.5 px-3 font-bold w-[34%]">
+                                          {labels.kolom_1}
+                                        </th>
+                                        <th className="py-2.5 px-3 font-bold w-[35%]">
+                                          {labels.kolom_2}
+                                        </th>
+                                        <th className="py-2.5 px-3 font-bold w-[31%]">
+                                          {labels.kolom_3}
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                                      {kelompok.butir?.map((butir, bIdx) => (
+                                        <tr
+                                          key={bIdx}
+                                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors"
+                                        >
+                                          <td className="py-3 px-3 align-top space-y-1">
+                                            <div className="font-bold text-slate-900 dark:text-white leading-snug">
+                                              {renderInlineMarkdown(butir.judul_poin)}
+                                            </div>
+                                            {butir.penjelasan_singkat && (
+                                              <div className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                                                {renderInlineMarkdown(butir.penjelasan_singkat)}
+                                              </div>
+                                            )}
+                                            {butir.visual?.tipe === 'svg' && butir.visual.kode && (
+                                              <SvgVisualBlock visual={butir.visual} compact />
+                                            )}
+                                          </td>
+                                          <td className="py-3 px-3 align-top text-slate-700 dark:text-slate-300 leading-relaxed">
+                                            {renderInlineMarkdown(butir.contoh_penerapan)}
+                                          </td>
+                                          <td className="py-3 px-3 align-top text-slate-700 dark:text-slate-300 leading-relaxed">
+                                            {renderInlineMarkdown(butir.jebakan_atau_catatan)}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </details>
+                          );
+                        }
+                      )}
+                    </div>
+                  </div>
+                )}
 
               {/* 3. RADAR JEBAKAN UTBK */}
               {material.zona_1_peta_taktis?.radar_jebakan_utbk?.length > 0 && (
@@ -930,6 +1132,10 @@ export const PreviewV3Page: React.FC = () => {
                         <blockquote className="p-3.5 sm:p-4 rounded-xl border border-l-4 text-[15px] sm:text-[15.5px] leading-[1.85] max-w-full bg-slate-50 dark:bg-[#141E36] border-slate-200/80 dark:border-slate-800 border-l-slate-400 dark:border-l-slate-600/70 text-[#1E293B] dark:text-slate-200">
                           {renderMarkdown(activeVariasi.stimulus_mini)}
                         </blockquote>
+                      )}
+
+                      {activeVariasi.visual?.tipe === 'svg' && activeVariasi.visual.kode && (
+                        <SvgVisualBlock visual={activeVariasi.visual} />
                       )}
 
                       {/* Opsi Tebak Cepat (Active Recall) */}
@@ -1173,6 +1379,10 @@ export const PreviewV3Page: React.FC = () => {
                         <div className="text-[15.5px] sm:text-[16px] leading-[1.85] text-slate-800 dark:text-slate-100 max-w-full">
                           {renderMarkdown(soal.pertanyaan_markdown)}
                         </div>
+
+                        {soal.visual?.tipe === 'svg' && soal.visual.kode && (
+                          <SvgVisualBlock visual={soal.visual} />
+                        )}
 
                         <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                           {soal.opsi_jawaban.map((opsiText, optIdx) => {

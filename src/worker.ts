@@ -22,7 +22,13 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-    // 1. Legacy Path 301 Redirects (/subtest/:code & /materi/:id)
+    // 1. Legacy Path 301 Redirects (/subtest/:code & /materi/:id) & Hidden Preview Shortcut
+    const lowerPathname = pathname.toLowerCase();
+    if (lowerPathname === '/preview') {
+      const target = new URL(`/preview-v3${url.search}`, url.origin);
+      return Response.redirect(target.toString(), 302);
+    }
+
     const subtestMatch = pathname.match(/^\/subtest\/([a-z0-9-]+)$/i);
     if (subtestMatch) {
       const code = subtestMatch[1].toLowerCase();
@@ -45,19 +51,24 @@ export default {
       return response;
     }
 
-    // 3. Client-side SPA route (/drilling or valid /drilling/:subtest) -> serve 200.html
-    const lowerPathname = pathname.toLowerCase();
+    // 3. Client-side SPA routes (/drilling, /drilling/:subtest, /preview-v3, /preview-v3/:slug) -> serve 200.html
     const drillingMatch = lowerPathname.match(/^\/drilling(?:\/([a-z0-9-]+))?$/);
     const isValidDrillingRoute =
       drillingMatch !== null &&
       (!drillingMatch[1] || VALID_SUBTESTS.has(drillingMatch[1]));
 
-    if (isValidDrillingRoute) {
+    const previewV3Match = lowerPathname.match(/^\/preview-v3(?:\/([a-z0-9-]+))?$/);
+    const isValidPreviewV3Route = previewV3Match !== null;
+
+    if (isValidDrillingRoute || isValidPreviewV3Route) {
       const spaUrl = new URL('/200.html', url.origin);
       const spaRes = await env.ASSETS.fetch(spaUrl.toString());
       const headers = new Headers(spaRes.headers);
       headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      headers.set('X-Robots-Tag', 'noindex, follow');
+      headers.set(
+        'X-Robots-Tag',
+        isValidPreviewV3Route ? 'noindex, nofollow' : 'noindex, follow'
+      );
       return new Response(spaRes.body, {
         status: 200,
         statusText: 'OK',

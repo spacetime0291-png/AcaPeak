@@ -2,6 +2,8 @@
 User-agent: Googlebot
 Allow: /
 Disallow: /drilling
+Disallow: /preview-v3
+Disallow: /preview
 
 User-agent: Mediapartners-Google
 Allow: /
@@ -9,5 +11,7 @@ Allow: /
 User-agent: *
 Allow: /
 Disallow: /drilling
+Disallow: /preview-v3
+Disallow: /preview
 
 Sitemap: https://skolace.my.id/sitemap.xml
