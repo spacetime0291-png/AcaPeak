@@ -9,6 +9,14 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/preview
+  Cache-Control: no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/preview/*
+  Cache-Control: no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
