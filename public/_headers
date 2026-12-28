@@ -10,11 +10,15 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /preview
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: no-store, no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/preview/
+  Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
 /preview/*
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
 /*
