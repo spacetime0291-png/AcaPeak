@@ -5,7 +5,7 @@ const CHECKS = [
   {
     name: 'Preview Index (/preview/)',
     url: `${BASE_URL}/preview/?t=${ts}`,
-    mustInclude: ['Daftar Preview UTBK', 'name="robots" content="noindex, nofollow"'],
+    mustInclude: ['Preview Pola Materi Dasar UTBK', 'name="robots" content="noindex, nofollow"'],
     mustExclude: ['Katalog Lengkap Kaidah', 'badge-pola">Pola T'],
   },
   {
