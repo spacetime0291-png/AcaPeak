@@ -15,7 +15,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "verify:preview": "node scripts/verify_live_preview.mjs",
-    "deploy:live": "npx tsc --noEmit && npm run build && npx wrangler deploy && node scripts/verify_live_preview.mjs"
+    "deploy:live": "node scripts/sync_preview_from_develop.mjs && npx tsc --noEmit && npm run build && npx wrangler deploy && node scripts/verify_live_preview.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

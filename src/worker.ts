@@ -14,6 +14,7 @@ const VALID_SUBTESTS = new Set(['pu', 'ppu', 'pbm', 'pk', 'lbi', 'lbe', 'pm']);
  *    are served directly by Cloudflare Edge CDN with 0 Worker invocations.
  * 2. Only non-matching paths reach this Worker to:
  *    - 301 redirect legacy paths (/subtest/*, /materi/*) to Clean Path URLs.
+ *    - 302 redirect legacy /preview-v3 and /preview-v3/* routes to /preview/.
  *    - Serve SPA fallback (/200.html) with 200 OK for client-only /drilling routes.
  *    - Return true HTTP 404 with /404.html for unknown URLs (preventing Soft 404).
  */
@@ -22,8 +23,20 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-    // 1. Legacy Path 301 Redirects (/subtest/:code & /materi/:id)
+    // 1. Legacy Path Redirects (/preview-v3*, /subtest/:code & /materi/:id)
     const lowerPathname = pathname.toLowerCase();
+
+    if (lowerPathname === '/preview-v3' || lowerPathname.startsWith('/preview-v3/')) {
+      const target = new URL(`/preview/${url.search}`, url.origin);
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: target.toString(),
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
+    }
 
     const subtestMatch = pathname.match(/^\/subtest\/([a-z0-9-]+)$/i);
     if (subtestMatch) {
@@ -47,24 +60,18 @@ export default {
       return response;
     }
 
-    // 3. Client-side SPA routes (/drilling, /drilling/:subtest, /preview-v3, /preview-v3/:slug) -> serve 200.html
+    // 3. Client-side SPA routes (/drilling, /drilling/:subtest) -> serve 200.html
     const drillingMatch = lowerPathname.match(/^\/drilling(?:\/([a-z0-9-]+))?$/);
     const isValidDrillingRoute =
       drillingMatch !== null &&
       (!drillingMatch[1] || VALID_SUBTESTS.has(drillingMatch[1]));
 
-    const previewV3Match = lowerPathname.match(/^\/preview-v3(?:\/([a-z0-9-]+))?$/);
-    const isValidPreviewV3Route = previewV3Match !== null;
-
-    if (isValidDrillingRoute || isValidPreviewV3Route) {
+    if (isValidDrillingRoute) {
       const spaUrl = new URL('/200.html', url.origin);
       const spaRes = await env.ASSETS.fetch(spaUrl.toString());
       const headers = new Headers(spaRes.headers);
       headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-      headers.set(
-        'X-Robots-Tag',
-        isValidPreviewV3Route ? 'noindex, nofollow' : 'noindex, follow'
-      );
+      headers.set('X-Robots-Tag', 'noindex, follow');
       return new Response(spaRes.body, {
         status: 200,
         statusText: 'OK',

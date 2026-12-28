@@ -68,8 +68,6 @@ const LazyAboutPage = lazy(async () => ({ default: await importAboutPage() }));
 const LazyPrivacyPolicyPage = lazy(async () => ({ default: await importPrivacyPolicyPage() }));
 const LazyTermsPage = lazy(async () => ({ default: await importTermsPage() }));
 const LazyContactPage = lazy(async () => ({ default: await importContactPage() }));
-const LazyPreviewV3IndexPage = lazy(() => import('./pages/PreviewV3IndexPage'));
-const LazyPreviewV3Page = lazy(() => import('./pages/PreviewV3Page'));
 
 export interface ResolvedRouteComponents {
   SubtestDetailView?: React.ComponentType<any>;
@@ -249,6 +247,16 @@ function LegacyMateriPathRedirect() {
   const cleanId = materialId.toLowerCase();
   const subCode = deriveSubtestFromMateriId(cleanId);
   return <Navigate to={`/utbk/${subCode}/${cleanId}`} replace />;
+}
+
+function LegacyPreviewV3Redirect() {
+  const location = useLocation();
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.location.replace(`/preview/${location.search}`);
+    }
+  }, [location.search]);
+  return null;
 }
 
 // -------------------------------------------------------------
@@ -1053,9 +1061,9 @@ export default function App({
           <Route path="/subtest/:subtestId" element={<LegacySubtestPathRedirect />} />
           <Route path="/materi/:materialId" element={<LegacyMateriPathRedirect />} />
 
-          {/* Hidden Experimental Routes (noindex, nofollow, excluded from nav & sitemap) */}
-          <Route path="/preview-v3" element={<LazyBoundary><LazyPreviewV3IndexPage /></LazyBoundary>} />
-          <Route path="/preview-v3/:slug" element={<LazyBoundary><LazyPreviewV3Page /></LazyBoundary>} />
+          {/* Legacy /preview-v3 redirect -> static /preview/ */}
+          <Route path="/preview-v3" element={<LegacyPreviewV3Redirect />} />
+          <Route path="/preview-v3/*" element={<LegacyPreviewV3Redirect />} />
 
           {/* 404 Not Found View */}
           <Route path="*" element={<NotFoundView theme={theme} />} />
