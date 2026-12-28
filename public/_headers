@@ -13,10 +13,6 @@
   Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
-/preview/
-  Cache-Control: no-store, no-cache, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
 /preview/*
   Cache-Control: no-store, no-cache, must-revalidate
   X-Robots-Tag: noindex, nofollow
